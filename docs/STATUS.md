@@ -23,20 +23,20 @@ disagrees with the code or the tests, the code and tests are right and this file
 | Operating system | Windows 11 Pro, x64 |
 | Node / npm | 22.18.0 / 10.9.3 |
 | Tool versions | TypeScript 7.0.2, Vitest 5.1.2, Zod 4.6.7 |
-| Rename implementation | `a5fe48d` (checked before commit after reconciling the lockfile and performing a clean install) |
+| Audit corrections | `f575b1e` (M1 provider invocation); previous recovery baseline `a5fe48d` |
 
 | Command | Result |
 | --- | --- |
-| `npm ci` | Succeeded |
+| `npm ci` | Succeeded during rename recovery; no dependency changes or reinstall during audit |
 | `npm run typecheck` | 0 errors |
-| `npm test` | 13 test files, **97 passed, 0 failed, 0 skipped** |
+| `npm test` | 13 test files, **108 passed, 0 failed, 0 skipped** (97 baseline + 11 regressions) |
 | `npm run docs:check` | Passed |
 
 Tests per file:
 
 | Tests | File | Kind |
 | --- | --- | --- |
-| 16 | `packages/providers/src/invoke.test.ts` | Mock provider, no processes |
+| 27 | `packages/providers/src/invoke.test.ts` | Mock provider, no processes |
 | 11 | `packages/providers/src/subprocess/runner.test.ts` | Real processes (fake CLI) |
 | 5 | `packages/providers/src/subprocess/spawn-guard.test.ts` | Logic |
 | 7 | `packages/platform/src/win32/locator.test.ts` | Logic, in-memory filesystem |
@@ -78,6 +78,7 @@ is not part of the suite.
 | --- | --- |
 | Provider contract: availability, authentication, restriction verification, execute with timeout, cancellation and working directory | `invoke.test.ts` |
 | Fail-closed invocation: a provider that is unavailable, signed out, or unable to enforce a restriction is not started | `invoke.test.ts` |
+| Cancellation or deadline during a preflight probe prevents execution; malformed post-execution envelopes block as unknown outcomes | `invoke.test.ts` |
 | Output discarded on an observed violation, an unrestricted run, or a schema mismatch | `invoke.test.ts` |
 | Unknown outcome when an adapter throws, never answers, or cannot confirm it stopped | `invoke.test.ts`, `runner.test.ts` |
 | A task that weakens the restriction profile is rejected | `invoke.test.ts` |
@@ -106,7 +107,7 @@ is not part of the suite.
 - **Domain contracts.** Exercised only by a small test domain (OQ-013).
 - **Session protocols.** A fresh session recovered the interrupted rename in this
   existing Windows checkout without previous conversation or assistant memory. Its
-  full check matched the baseline above. Recovery from a fresh clone is untested (OQ-011).
+  full check matched the historical 97-test M1 baseline. Recovery from a fresh clone is untested (OQ-011).
 - **Setup guides for macOS and Linux.** Never followed.
 
 ## Known limits of what is implemented
