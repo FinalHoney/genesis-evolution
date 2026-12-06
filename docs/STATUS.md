@@ -23,7 +23,7 @@ disagrees with the code or the tests, the code and tests are right and this file
 | Operating system | Windows 11 Pro, x64 |
 | Node / npm | 22.18.0 / 10.9.3 |
 | Tool versions | TypeScript 7.0.2, Vitest 5.1.2, Zod 4.6.7 |
-| Commit | See the latest handoff linked from [CONTEXT_INDEX.md](../CONTEXT_INDEX.md) |
+| Commit | `692e246` (clean working tree, after `npm ci`) |
 
 | Command | Result |
 | --- | --- |
