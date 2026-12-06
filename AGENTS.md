@@ -32,7 +32,9 @@ without sources are class 5. They never override the repository.
 - Invoke a real AI provider (Codex, Antigravity, Copilot). Ask before each single run.
 - Install system software, including Docker Desktop.
 - Buy anything, enable billing or paid API usage, or deploy publicly.
-- Add a Git remote, push, publish a repository, or add a CI workflow.
+- Add another Git remote, make the repository public, force-push, or add a CI workflow.
+  The private remote `origin` is authorized (Requirement 0006); ask before each push
+  until OQ-014 is answered.
 - Touch anything outside this repository.
 - Go past a milestone gate recorded in [docs/ROADMAP.md](docs/ROADMAP.md).
 - Change the core orchestrator, evaluation policy, permissions or budget limits. This

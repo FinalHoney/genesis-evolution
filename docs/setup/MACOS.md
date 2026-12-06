@@ -21,8 +21,10 @@ right Node. With nvm: `nvm install` in the repository folder.
 
 ## Steps
 
-1. Get the repository onto the Mac. No Git remote exists yet (OQ-002), so this currently
-   means copying the folder, including `.git`, or creating a remote once authorized.
+1. Clone the private repository (you need access to the founder's GitHub account):
+   ```
+   git clone https://github.com/FinalHoney/genesis-evolution.git
+   ```
 2. In a terminal in the repository folder:
    ```
    npm ci

@@ -46,7 +46,7 @@ Each needs its own plan and the founder's decision. See [ADR 0007](adr/0007-defe
 
 - Isolated evaluation of generated code (step 10 of Requirement 0001).
 - Running the suite on macOS and Linux; a CI matrix.
-- A private Git remote.
+- A private Git remote: done, `FinalHoney/genesis-evolution` (Requirement 0006).
 - Designating the authoritative host; remote review clients.
 - A web Control Centre.
 - The Context Management Layer ([ADR 0011](adr/0011-future-context-management-layer.md)).

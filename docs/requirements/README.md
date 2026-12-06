@@ -27,12 +27,14 @@ what Genesis should be.
 | 0003 | Review amendments and M0/M1 authorization | 2026-12-06 | [0003-review-amendments.md](0003-review-amendments.md) |
 | 0004 | Cross-platform development | 2026-12-06 | [0004-cross-platform.md](0004-cross-platform.md) |
 | 0005 | Context integrity and long-term knowledge continuity | 2026-12-06 | [0005-context-integrity.md](0005-context-integrity.md) |
+| 0006 | Private GitHub repository `FinalHoney/genesis-evolution` | 2026-12-06 | [0006-private-github-remote.md](0006-private-github-remote.md) |
 
 ## Approvals
 
 | Date | What was approved | Scope |
 | --- | --- | --- |
 | 2026-12-06 | [Phase 0/1 plan](../plans/PHASE_0_1.md), revision 5 | M0 and M1 only. Stop at the gate, report actual test results, and wait before M2. |
+| 2026-12-06 | Private remote ([0006](0006-private-github-remote.md)) | Add `FinalHoney/genesis-evolution` as `origin` and push the history of `main`. |
 
 ## Standing prohibitions drawn from these records
 
@@ -42,8 +44,10 @@ a convenience.
 - No live AI provider invocations without asking first, and never from automated tests.
 - No installing Docker Desktop or other system software on the founder's behalf.
 - No purchases, public deployment, or additional paid API usage or billing.
-- No Git remote, push, or published repository without authorization.
-- No changes to unrelated projects or anything outside this repository.
+- No Git remote other than the authorized private `origin` (0006), no public repository,
+  and no push beyond what 0006 covers until OQ-014 is answered.
+- No changes to unrelated projects or anything outside this repository. This includes the
+  founder's existing `FinalHoney/genesis` repository.
 - No remote networking, distributed workers, cloud infrastructure or database
   synchronization during M0/M1.
 - No vector databases, summarization services, knowledge graphs, extra AI invocations or
