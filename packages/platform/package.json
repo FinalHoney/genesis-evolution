@@ -1,0 +1,10 @@
+{
+  "name": "@genesis/platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Operating-system-specific behaviour behind one interface: executable discovery, spawning, process-tree termination, filesystem durability.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

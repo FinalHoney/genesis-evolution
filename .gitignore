@@ -1,0 +1,48 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment and secrets (only .env.example is committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+
+# Provider authentication state must never enter the repository
+.codex/
+.gemini/
+.copilot/
+.antigravity/
+auth.json
+
+# Genesis runtime data: artifacts, agent working directories, databases
+.genesis/
+data/
+artifacts/
+workdirs/
+pgdata/
+postgres-data/
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+
+# Logs and test output
+logs/
+*.log
+test-results/
+playwright-report/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

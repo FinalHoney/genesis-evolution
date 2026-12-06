@@ -1,0 +1,14 @@
+{
+  "name": "@genesis/providers",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Provider contract, fail-closed invocation wrapper, deterministic mock provider and subprocess runner.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@genesis/platform": "*",
+    "zod": "^4.6.7"
+  }
+}

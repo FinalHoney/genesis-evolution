@@ -1,0 +1,50 @@
+# Setup on Linux
+
+- Authority class: 5 (AI-written guidance)
+- Status: UNTESTED. Written without access to a Linux machine. Nothing here has been run on Linux.
+- Last updated: 2026-12-06
+
+Linux is the eventual production target. The first person to follow this guide should
+record what happened in [STATUS.md](../STATUS.md) and fix this file.
+
+## Requirements
+
+| Tool | Version | Notes |
+| --- | --- | --- |
+| Git | 2.40 or later | From the distribution |
+| Node.js | 22.18.0 or later in the 22 line | Other release lines are rejected by `engine-strict` |
+| npm | 10 or later | Comes with Node |
+| Docker Engine with Compose | Not needed until M2 | Installed by the operator; agents do not |
+
+A version manager that reads `.nvmrc` or `.node-version` (nvm, fnm, Volta) will select the
+right Node. With nvm: `nvm install` in the repository folder.
+
+## Steps
+
+1. Get the repository onto the machine. No Git remote exists yet (OQ-002).
+2. In a terminal in the repository folder:
+   ```
+   npm ci
+   npm run check
+   ```
+3. Record the result in [STATUS.md](../STATUS.md): distribution, architecture, Node
+   version, and the counts of passed, failed and skipped tests.
+
+## What to expect, and what has not been proven
+
+- **The `posix` platform code has never run against real processes.** Its logic was tested
+  on Windows with stand-ins for the filesystem and for signals.
+- **`npm ci` on Linux is unproven.** The lockfile was generated on Windows. It lists the
+  Linux builds of the native packages for x64 and ARM64, glibc and musl, which is a good
+  sign but not a test. If `npm ci` fails, do not edit the lockfile by hand; record the
+  failure in [OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md).
+- **Process groups.** Each child is started as a process-group leader and the whole group
+  is signalled. A descendant that moves itself to a new session escapes this and cannot be
+  detected.
+- **Containers.** Process-group behaviour inside a container with a minimal init has not
+  been considered yet.
+
+## Configuration
+
+Copy `.env.example` to `.env` for reference. Nothing loads `.env` automatically in M0/M1.
+Never commit `.env`.

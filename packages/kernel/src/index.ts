@@ -1,0 +1,32 @@
+export { ConfigError, ENVIRONMENT_ROLES, loadConfig, type EnvironmentRole, type GenesisConfig } from './config.ts';
+export {
+  assertSafeArtifactPath,
+  assertSafeArtifactPaths,
+  InvalidArtifactPathError,
+} from './domain/artifact-path.ts';
+export {
+  CANDIDATE_KINDS,
+  type ArtifactContract,
+  type CandidateBrief,
+  type CandidateKind,
+  type CandidateSpecContract,
+  type DomainPlugin,
+  type EvaluationFixture,
+  type FixtureContract,
+  type GenerationRequest,
+  type ObjectiveMeasurement,
+  type ParentSummary,
+  type ProducedFile,
+  type ScoringContract,
+  type Trait,
+  type TraitContract,
+} from './domain/contracts.ts';
+export { DomainRegistry, DomainRegistryError } from './domain/registry.ts';
+export { sha256Hex } from './hash.ts';
+export {
+  ArtifactIntegrityError,
+  type ArtifactIntegrityFinding,
+  type ArtifactStore,
+  type StoredArtifact,
+} from './storage/contract.ts';
+export { InMemoryArtifactStore } from './storage/memory.ts';
