@@ -3,6 +3,7 @@ import { isAbsolute } from 'node:path';
 import type { z } from 'zod';
 import {
   ProviderTaskSchema,
+  RawProviderResultSchema,
   type AgentProvider,
   type ProviderOutcome,
   type ProviderTask,
@@ -21,6 +22,7 @@ export class InvocationPreconditionError extends Error {
 }
 
 export interface InvokeOptions {
+  /** Shared deadline for initialization; execution then has its own budget of the same size. */
   readonly timeoutMs: number;
   readonly signal?: AbortSignal;
   /** Absolute path of an existing, empty directory used for this invocation only. */
@@ -51,6 +53,22 @@ function messageOf(error: unknown): string {
 }
 
 class BackstopElapsed extends Error {}
+
+async function preflightStep<T>(signal: AbortSignal, run: () => Promise<T>): Promise<T> {
+  signal.throwIfAborted();
+  let onAbort: (() => void) | undefined;
+  try {
+    const result = await new Promise<T>((resolve, reject) => {
+      onAbort = () => reject(signal.reason);
+      signal.addEventListener('abort', onAbort, { once: true });
+      run().then(resolve, reject);
+    });
+    signal.throwIfAborted();
+    return result;
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort);
+  }
+}
 
 async function withBackstop<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
@@ -85,8 +103,6 @@ export async function invokeProvider<T>(
   if (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0) {
     throw new InvocationPreconditionError('A positive execution timeout is required.');
   }
-  await assertEmptyWorkdir(options.workdir);
-
   const started = performance.now();
   const failed = (
     failureClass: FailureClass,
@@ -101,27 +117,24 @@ export async function invokeProvider<T>(
     durationMs: Math.round(performance.now() - started),
   });
 
-  if (options.signal?.aborted) {
-    return failed('CANCELLED', 'Cancelled before the provider was invoked.');
-  }
-
+  const deadline = new AbortController();
+  const signal = options.signal ? AbortSignal.any([deadline.signal, options.signal]) : deadline.signal;
+  const timer = setTimeout(() => deadline.abort(), options.timeoutMs);
+  let stage: FailureClass | undefined;
   try {
-    const availability = await provider.checkAvailability();
+    await preflightStep(signal, () => assertEmptyWorkdir(options.workdir));
+    stage = 'UNAVAILABLE';
+    const availability = await preflightStep(signal, () => provider.checkAvailability(signal));
     if (!availability.available) return failed('UNAVAILABLE', availability.detail);
-  } catch (error) {
-    return failed('UNAVAILABLE', `Availability could not be established: ${messageOf(error)}`);
-  }
 
-  try {
-    const auth = await provider.checkAuth();
+    stage = 'AUTH_REQUIRED';
+    const auth = await preflightStep(signal, () => provider.checkAuth(signal));
     if (!auth.authenticated) return failed('AUTH_REQUIRED', auth.detail);
-  } catch (error) {
-    return failed('AUTH_REQUIRED', `Authentication could not be established: ${messageOf(error)}`);
-  }
 
-  const required = parsedTask.data.restrictions.required;
-  try {
-    const verification = await provider.verifyRestrictions(parsedTask.data.restrictions);
+    stage = 'RESTRICTION_UNENFORCEABLE';
+    const verification = await preflightStep(signal, () =>
+      provider.verifyRestrictions(parsedTask.data.restrictions, signal),
+    );
     const missing = unenforcedRestrictions(parsedTask.data.restrictions, verification);
     if (missing.length > 0) {
       return failed(
@@ -130,15 +143,21 @@ export async function invokeProvider<T>(
       );
     }
   } catch (error) {
-    return failed(
-      'RESTRICTION_UNENFORCEABLE',
-      `Restrictions could not be verified: ${messageOf(error)}. The provider was not invoked.`,
-    );
+    if (options.signal?.aborted) return failed('CANCELLED', 'Cancelled before execution.');
+    if (deadline.signal.aborted) return failed('TIMEOUT', 'Preflight timed out before execution.');
+    if (!stage) throw error;
+    return failed(stage, `Provider preflight failed: ${messageOf(error)}. The provider was not invoked.`);
+  } finally {
+    clearTimeout(timer);
   }
 
+  if (options.signal?.aborted) return failed('CANCELLED', 'Cancelled before execution.');
+  if (performance.now() - started >= options.timeoutMs) {
+    return failed('TIMEOUT', 'Preflight timed out before execution.');
+  }
   let raw: RawProviderResult;
   try {
-    raw = await withBackstop(
+    const result = await withBackstop(
       provider.execute(parsedTask.data, {
         timeoutMs: options.timeoutMs,
         workdir: options.workdir,
@@ -146,6 +165,9 @@ export async function invokeProvider<T>(
       }),
       options.timeoutMs + (options.backstopGraceMs ?? DEFAULT_BACKSTOP_GRACE_MS),
     );
+    const envelope = RawProviderResultSchema.safeParse(result);
+    if (!envelope.success) return failed('OUTCOME_UNKNOWN', 'Malformed provider response envelope. Output discarded.');
+    raw = envelope.data;
   } catch (error) {
     // The provider may or may not have run, and may still be running.
     const reason =
@@ -159,7 +181,9 @@ export async function invokeProvider<T>(
     return failed(raw.failureClass, raw.message, raw.usage);
   }
 
-  const notInForce = required.filter((restriction) => !raw.enforcedRestrictions.includes(restriction));
+  const notInForce = parsedTask.data.restrictions.required.filter(
+    (restriction) => !raw.enforcedRestrictions.includes(restriction),
+  );
   if (notInForce.length > 0) {
     return failed(
       'RESTRICTION_VIOLATION',

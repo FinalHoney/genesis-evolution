@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import type { FailureClass } from './failure.ts';
+import { FailureClassSchema, type FailureClass } from './failure.ts';
 import {
   RestrictionProfileSchema,
+  RestrictionSchema,
   type Restriction,
   type RestrictionProfile,
   type RestrictionVerification,
@@ -88,12 +89,35 @@ export type RawProviderResult =
       readonly usage: ProviderUsage | null;
     };
 
+const usageSchema = z.object({
+  inputTokens: z.number().exactOptional(),
+  outputTokens: z.number().exactOptional(),
+  totalTokens: z.number().exactOptional(),
+  requests: z.number().exactOptional(),
+}).nullable();
+
+export const RawProviderResultSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('completed'),
+    output: z.unknown(),
+    enforcedRestrictions: z.array(RestrictionSchema),
+    observedViolations: z.array(z.object({ restriction: RestrictionSchema, detail: z.string() })),
+    usage: usageSchema,
+  }),
+  z.object({
+    status: z.literal('failed'),
+    failureClass: FailureClassSchema,
+    message: z.string(),
+    usage: usageSchema,
+  }),
+]);
+
 export interface AgentProvider {
   readonly id: string;
-  checkAvailability(): Promise<AvailabilityStatus>;
-  checkAuth(): Promise<AuthStatus>;
+  checkAvailability(signal?: AbortSignal): Promise<AvailabilityStatus>;
+  checkAuth(signal?: AbortSignal): Promise<AuthStatus>;
   /** Reports, per restriction, whether this provider can enforce it for a single invocation. */
-  verifyRestrictions(profile: RestrictionProfile): Promise<RestrictionVerification>;
+  verifyRestrictions(profile: RestrictionProfile, signal?: AbortSignal): Promise<RestrictionVerification>;
   /**
    * Runs one task. Must honour `timeoutMs` and `signal`, and must report
    * OUTCOME_UNKNOWN when it cannot establish that the run has stopped.

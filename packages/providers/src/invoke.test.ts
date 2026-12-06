@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { AgentProvider, ProviderTask } from './contract.ts';
 import { InvocationPreconditionError, invokeProvider } from './invoke.ts';
@@ -123,6 +123,87 @@ describe('invokeProvider with the mock provider', () => {
     expect(outcome).toMatchObject({ status: 'failed', failureClass: 'CANCELLED' });
     expect(provider.executeCount).toBe(0);
   });
+
+  it.each(['checkAvailability', 'checkAuth', 'verifyRestrictions'] as const)(
+    'does not continue after cancellation during %s',
+    async (stage) => {
+      const provider = scripted({ type: 'succeed', output: VALID_OUTPUT });
+      const controller = new AbortController();
+      vi.spyOn(provider, stage).mockImplementation(async () => {
+        await Promise.resolve();
+        controller.abort();
+        return {
+          available: true, authenticated: true, detail: 'ready',
+          controls: STRUCTURED_OUTPUT_ONLY.required.map(restriction => ({ restriction, enforced: true, control: 'mock' })),
+        };
+      });
+      const auth = vi.spyOn(provider, 'checkAuth');
+      const verify = vi.spyOn(provider, 'verifyRestrictions');
+
+      const outcome = await invoke(provider, { signal: controller.signal });
+      expect(provider.executeCount).toBe(0);
+      if (stage === 'checkAvailability') expect(auth).not.toHaveBeenCalled();
+      if (stage !== 'verifyRestrictions') expect(verify).not.toHaveBeenCalled();
+      expect(outcome).toMatchObject({ status: 'failed', failureClass: 'CANCELLED' });
+    },
+  );
+
+  it('returns on cancellation without waiting for auth, and ignores its late success', async () => {
+    const provider = scripted({ type: 'succeed', output: VALID_OUTPUT });
+    const controller = new AbortController();
+    let finishAuth: (() => void) | undefined;
+    provider.checkAuth = () => new Promise(resolve => {
+      finishAuth = () => resolve({ authenticated: true, detail: 'late' });
+      controller.abort();
+    });
+    const verify = vi.spyOn(provider, 'verifyRestrictions');
+    expect(await invoke(provider, { signal: controller.signal })).toMatchObject({ failureClass: 'CANCELLED' });
+    expect(finishAuth).toBeDefined();
+    finishAuth?.();
+    await new Promise(resolve => setImmediate(resolve));
+    expect(verify).not.toHaveBeenCalled();
+    expect(provider.executeCount).toBe(0);
+  });
+
+  it('does not pass through an invalid adapter failure classification', async () => {
+    const provider = scripted({ type: 'fail', failureClass: 'PROVIDER_ERROR' });
+    const execute = provider.execute.bind(provider);
+    provider.execute = async (...args) => {
+      const raw = await execute(...args);
+      Reflect.set(raw, 'failureClass', 'not-a-class');
+      return raw;
+    };
+    expect(await invoke(provider)).toMatchObject({ status: 'failed', failureClass: 'OUTCOME_UNKNOWN' });
+  });
+
+  it.each(['checkAvailability', 'checkAuth', 'verifyRestrictions'] as const)(
+    'bounds a silent %s before execution',
+    async (stage) => {
+      const provider = scripted({ type: 'succeed', output: VALID_OUTPUT });
+      const probe = vi.spyOn(provider, stage).mockImplementation(() => new Promise<never>(() => {}));
+      const outcome = await invoke(provider, { timeoutMs: 30 });
+      expect(probe).toHaveBeenCalledOnce();
+      expect(outcome).toMatchObject({ status: 'failed', failureClass: 'TIMEOUT' });
+      expect(provider.executeCount).toBe(0);
+    },
+    1000,
+  );
+
+  it.each(['enforcedRestrictions', 'observedViolations', 'usage'])(
+    'blocks an uncertain run when its envelope omits %s',
+    async (field) => {
+      const provider = scripted({ type: 'succeed', output: VALID_OUTPUT });
+      const execute = provider.execute.bind(provider);
+      provider.execute = async (...args) => {
+        const raw = await execute(...args);
+        Reflect.deleteProperty(raw, field);
+        return raw;
+      };
+      const outcome = await invoke(provider);
+      expect(outcome).toMatchObject({ status: 'failed', failureClass: 'OUTCOME_UNKNOWN', usage: null });
+      expect(outcome).not.toHaveProperty('output');
+    },
+  );
 
   it.each([
     [

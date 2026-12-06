@@ -75,12 +75,15 @@ specification, evaluation fixtures, scoring, trait extraction, artifact producti
 Implemented in `packages/providers/src/invoke.ts`. In order:
 
 1. Validate the task. A task that weakens the restriction profile is rejected.
-2. Require an absolute, existing, empty working directory.
-3. Stop if already cancelled.
+2. Stop if already cancelled. Require an absolute, existing, empty working directory.
+3. Bound initialization (including all three probes) by one `timeoutMs` budget.
+   Pass the cancellation/deadline signal to probes; a late reply cannot advance the invocation.
 4. Check availability, then authentication. Failure pauses; nothing is started.
 5. Verify every required restriction is enforceable. If not, nothing is started.
-6. Execute, with a backstop in case the adapter never answers.
-7. Discard the output if the run was not restricted as required, if the agent was seen
+6. Recheck cancellation and the deadline immediately before execution. Once dispatched,
+   execution has its own timeout and backstop grace for confirming termination.
+7. Validate the raw response envelope. A malformed envelope after dispatch means
+   `OUTCOME_UNKNOWN`, not a retryable output error. Discard the output if the run was not restricted as required, if the agent was seen
    acting outside its profile, or if the output does not match the schema.
 
 ## Security position in this phase

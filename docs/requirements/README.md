@@ -29,6 +29,7 @@ what Genesis should be.
 | 0005 | Context integrity and long-term knowledge continuity | 2026-12-06 | [0005-context-integrity.md](0005-context-integrity.md) |
 | 0006 | Private GitHub repository `FinalHoney/genesis-evolution` | 2026-12-06 | [0006-private-github-remote.md](0006-private-github-remote.md) |
 | 0007 | Local rename recovery and continuity validation at the M1 gate | 2026-12-06 | [0007-rename-recovery.md](0007-rename-recovery.md) |
+| 0008 | M1 provider audit corrections and deferred M4 findings | 2026-12-06 | [0008-m1-audit-corrections.md](0008-m1-audit-corrections.md) |
 
 ## Approvals
 

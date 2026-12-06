@@ -25,6 +25,8 @@ Closed, and say where the answer is recorded.
 | OQ-013 | The five domain contracts were defined before any real domain exists and are exercised only by a small test domain. They may need to change. | Nothing now | Confirmation or revision in M7 | Open |
 | OQ-014 | Requirement 0006 authorizes the initial push to `origin`. May agents push later commits on `main` without asking each time, for example at the end of a session after `npm run check` passes? Until answered, agents ask before each further push. | Keeping the remote current without a prompt | Founder decision | Open |
 
+| OQ-015 | How should the filesystem artifact store reject file/directory prefix collisions, Unicode normalization collisions across filesystems, and additional Windows reserved device-name variants? | M4 filesystem store and portability tests | Design and test each case in M4 | Deferred under [Requirement 0008](requirements/0008-m1-audit-corrections.md); no M1 artifact-path changes |
+
 ## Recovery observations (2026-12-06)
 
 - At `99330ae` only the root and kernel manifests had unstaged rename edits;
