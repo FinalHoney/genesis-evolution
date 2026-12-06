@@ -23,7 +23,7 @@ disagrees with the code or the tests, the code and tests are right and this file
 | Operating system | Windows 11 Pro, x64 |
 | Node / npm | 22.18.0 / 10.9.3 |
 | Tool versions | TypeScript 7.0.2, Vitest 5.1.2, Zod 4.6.7 |
-| Commit | `692e246` (clean working tree, after `npm ci`) |
+| Rename implementation | `a5fe48d` (checked before commit after reconciling the lockfile and performing a clean install) |
 
 | Command | Result |
 | --- | --- |
@@ -50,7 +50,7 @@ Tests per file:
 | 5 | `packages/kernel/src/config.test.ts` | Logic |
 | 8 | `scripts/docs-check.test.mjs` | Temporary directories |
 
-**Check that the tests can fail.** Two safety-critical lines were broken on purpose, one at
+**Historical baseline (`692e246`), not repeated during recovery.** Two safety-critical lines were broken on purpose, one at
 a time in a single run, and then restored: the classification of an unconfirmed
 termination, and the refusal to start a provider that cannot enforce a restriction. Three
 tests failed, exactly the ones covering those lines. This was a one-off manual check; it
@@ -104,7 +104,9 @@ is not part of the suite.
 - **Restriction enforcement on real providers.** Proven with the mock only. Whether Codex,
   Antigravity and Copilot offer adequate controls is unknown (OQ-007).
 - **Domain contracts.** Exercised only by a small test domain (OQ-013).
-- **Session protocols.** Never used by a fresh session (OQ-011).
+- **Session protocols.** A fresh session recovered the interrupted rename in this
+  existing Windows checkout without previous conversation or assistant memory. Its
+  full check matched the baseline above. Recovery from a fresh clone is untested (OQ-011).
 - **Setup guides for macOS and Linux.** Never followed.
 
 ## Known limits of what is implemented

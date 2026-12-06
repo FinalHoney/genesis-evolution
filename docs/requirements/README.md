@@ -28,6 +28,7 @@ what Genesis should be.
 | 0004 | Cross-platform development | 2026-12-06 | [0004-cross-platform.md](0004-cross-platform.md) |
 | 0005 | Context integrity and long-term knowledge continuity | 2026-12-06 | [0005-context-integrity.md](0005-context-integrity.md) |
 | 0006 | Private GitHub repository `FinalHoney/genesis-evolution` | 2026-12-06 | [0006-private-github-remote.md](0006-private-github-remote.md) |
+| 0007 | Local rename recovery and continuity validation at the M1 gate | 2026-12-06 | [0007-rename-recovery.md](0007-rename-recovery.md) |
 
 ## Approvals
 

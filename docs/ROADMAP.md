@@ -27,8 +27,9 @@ authorized needs the founder's go-ahead first.
 
 ## Future acceptance test: fresh-session continuity
 
-Required by Requirement 0005. Not yet run. It needs a new AI session, so the founder
-decides when; the start of M2 is the first natural opportunity.
+Required by Requirement 0005. A fresh session recovered the interrupted rename in
+the existing Windows checkout ([handoff](handoffs/2026-12-06-02.md)). The fresh-clone
+setup below has not been tested. This exercise did not authorize M2.
 
 - **Setup:** a fresh clone and a fresh agent session with no conversation history and no
   assistant memory, ideally on a different machine.
@@ -46,7 +47,8 @@ Each needs its own plan and the founder's decision. See [ADR 0007](adr/0007-defe
 
 - Isolated evaluation of generated code (step 10 of Requirement 0001).
 - Running the suite on macOS and Linux; a CI matrix.
-- A private Git remote: done, `FinalHoney/genesis-evolution` (Requirement 0006).
+- A private Git remote: `FinalHoney/genesis-evolution` is authorized (Requirement 0006).
+  No remote was configured in the recovery checkout; remote state was not verified.
 - Designating the authoritative host; remote review clients.
 - A web Control Centre.
 - The Context Management Layer ([ADR 0011](adr/0011-future-context-management-layer.md)).

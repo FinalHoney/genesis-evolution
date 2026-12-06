@@ -12,7 +12,7 @@ Read the current state, then open only the rows that match your task.
 | --- | --- |
 | Phase | 0/1: subscription bridge and kernel |
 | Milestone | M0 and M1 complete. Stopped at the gate before M2. |
-| Latest handoff | [docs/handoffs/2026-12-06-01.md](docs/handoffs/2026-12-06-01.md) |
+| Latest handoff | [Rename recovery at the M1 gate](docs/handoffs/2026-12-06-02.md) |
 | Verified results | [docs/STATUS.md](docs/STATUS.md) |
 | Next authorized action | **None.** Wait for the founder to review the M0/M1 results. |
 | Blocking M2 | Founder go-ahead, and Docker Desktop installed by the founder (OQ-005) |
