@@ -1,4 +1,4 @@
-import type { JsonValue } from '@genesis/providers';
+import type { JsonValue } from '@genesis-evolution/providers';
 import type { z } from 'zod';
 
 /**

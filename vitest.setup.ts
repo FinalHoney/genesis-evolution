@@ -4,4 +4,4 @@
 if (!process.env.VITEST) {
   throw new Error('Test setup expected to run under Vitest.');
 }
-delete process.env.GENESIS_ALLOW_REAL_PROVIDERS;
+delete process.env.GENESIS_EVOLUTION_ALLOW_REAL_PROVIDERS;

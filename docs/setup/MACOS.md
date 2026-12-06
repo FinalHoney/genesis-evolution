@@ -44,7 +44,7 @@ right Node. With nvm: `nvm install` in the repository folder.
   failure in [OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md).
 - **File flush.** Node's file flush on macOS does not force the drive to write through.
   This matters for the artifact store in M4 and will be documented there.
-- **Case sensitivity.** The default macOS filesystem ignores case. Genesis rejects artifact
+- **Case sensitivity.** The default macOS filesystem ignores case. Genesis Evolution rejects artifact
   paths that differ only by case, on every system.
 
 ## Configuration

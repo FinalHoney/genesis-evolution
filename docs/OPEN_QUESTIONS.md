@@ -10,13 +10,13 @@ Closed, and say where the answer is recorded.
 
 | Id | Question | Blocks | Needs | Status |
 | --- | --- | --- | --- | --- |
-| OQ-001 | Which machine is the authoritative Genesis execution host? | Any real experiment; the `authoritative` role | Founder decision | Open |
+| OQ-001 | Which machine is the authoritative Genesis Evolution execution host? | Any real experiment; the `authoritative` role | Founder decision | Open |
 | OQ-002 | The repository exists on one machine only, because no Git remote is authorized. May a private remote be created, or will the repository be copied another way? | Independence from a single machine; running the suite on the MacBook | Founder decision | Closed 2026-12-06: private remote `FinalHoney/genesis-evolution` authorized in [Requirement 0006](requirements/0006-private-github-remote.md) |
 | OQ-003 | [VISION.md](VISION.md) is an AI draft assembled from the founder's statements. Is it approved, or what should change? | VISION.md leaving Draft | Founder review | Open |
 | OQ-004 | ADRs 0001–0011 record decisions the founder approved through the plan, but their wording has not been reviewed one by one. | Nothing; affects how much weight the wording carries | Founder review | Open |
 | OQ-005 | Docker Desktop is not installed. The founder chose to install it. | M2 and everything after it | Founder action | Open |
 | OQ-006 | Is the `copilot` program on this machine (a VS Code shim) the standalone Copilot CLI, or must the Copilot bridge use the SDK? | Design of the Copilot bridge (M9) | Investigation in M9 | Open |
-| OQ-007 | Do Codex, Antigravity and Copilot each offer documented per-invocation controls that enforce the structured-output-only profile? A provider that does not is unavailable to Genesis. | M9; which bridges can exist at all | Investigation in M9 against current official documentation | Open |
+| OQ-007 | Do Codex, Antigravity and Copilot each offer documented per-invocation controls that enforce the structured-output-only profile? A provider that does not is unavailable to Genesis Evolution. | M9; which bridges can exist at all | Investigation in M9 against current official documentation | Open |
 | OQ-008 | Should a CI workflow be added? It can consume paid minutes on a private repository, especially on macOS runners. | Automated macOS and Linux testing | Founder decision | Open |
 | OQ-009 | macOS and Linux are untested. The `posix` platform code and both setup guides are written but have never been run. | Any claim of macOS or Linux support | Running `npm run check` on those systems | Open |
 | OQ-010 | How will the worker run TypeScript outside tests: a build step, or Node's built-in type stripping? Packages currently export source and there is no build. | Starting `apps/worker` (M5) | Technical decision and an ADR | Open |
@@ -24,3 +24,12 @@ Closed, and say where the answer is recorded.
 | OQ-012 | Node is pinned to the 22 release line (`>=22.18.0 <23`) because only 22.18.0 was tested, and `engine-strict` rejects anything else. Requirement 0001 says "Node.js 22+ supported LTS". Should the range be widened once a newer LTS has been tested? | Using a newer Node on another machine | Founder preference, then testing | Open |
 | OQ-013 | The five domain contracts were defined before any real domain exists and are exercised only by a small test domain. They may need to change. | Nothing now | Confirmation or revision in M7 | Open |
 | OQ-014 | Requirement 0006 authorizes the initial push to `origin`. May agents push later commits on `main` without asking each time, for example at the end of a session after `npm run check` passes? Until answered, agents ask before each further push. | Keeping the remote current without a prompt | Founder decision | Open |
+
+## Recovery observations (2026-12-06)
+
+- At `99330ae` only the root and kernel manifests had unstaged rename edits;
+  imports, the other workspaces and the lockfile still used the old scope.
+  The clean M1 results at `692e246` did not verify this mixed tree.
+- Requirement 0006 authorizes a private remote. The roadmap called it done, but
+  `git remote` listed none in this checkout. Remote existence and push history
+  were not checked; this recovery authorizes neither configuring nor pushing one.

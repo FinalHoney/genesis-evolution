@@ -19,7 +19,7 @@ function adr(status, extra = '') {
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'genesis-docs-'));
+  root = await mkdtemp(join(tmpdir(), 'genesis-evolution-docs-'));
   for (const file of REQUIRED_FILES) await write(file, HEADER);
 });
 afterEach(async () => {

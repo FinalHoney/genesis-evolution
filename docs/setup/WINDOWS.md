@@ -41,11 +41,11 @@ set variables in your shell if you need them. Never commit `.env`.
 
 - **Line endings.** The repository is LF everywhere (`.gitattributes`). Do not convert files to CRLF.
 - **npm launchers.** Tools installed with npm appear as `.cmd` files, which cannot be started
-  without a shell. Genesis reads the launcher and starts Node with the script it points at.
+  without a shell. Genesis Evolution reads the launcher and starts Node with the script it points at.
   A `.cmd` or `.bat` file that is not an npm launcher is refused.
-- **Stopping processes.** Genesis stops a process tree with `taskkill /T /F` from the system
+- **Stopping processes.** Genesis Evolution stops a process tree with `taskkill /T /F` from the system
   directory. If the root process has already exited, its descendants cannot be found, and
-  Genesis reports the outcome as unknown instead of guessing.
+  Genesis Evolution reports the outcome as unknown instead of guessing.
 - **Durability.** Windows cannot flush a directory. This limit will be documented with the
   artifact store in M4.
 - **Tests start real processes.** The suite starts short-lived Node processes and stops them.

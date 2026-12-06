@@ -113,7 +113,7 @@ is not part of the suite.
   against accidents, not a security boundary.
 - On Windows, if a process exits by itself at the moment of its timeout, the result can be
   reported as an unknown outcome. This is deliberate: it errs towards not retrying.
-- A npm launcher is run with Genesis's own Node binary, not a `node.exe` next to the launcher.
+- A npm launcher is run with Genesis Evolution's own Node binary, not a `node.exe` next to the launcher.
 - A descendant that moves itself to a new session (POSIX) or outlives its parent (Windows)
   cannot be detected.
 

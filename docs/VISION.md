@@ -10,7 +10,7 @@ cites the requirement record it comes from. Until the founder approves it, the r
 
 ## Purpose
 
-Genesis is an independent adaptive intelligence and digital evolution platform. (R-0001)
+Genesis Evolution is an independent adaptive intelligence and digital evolution platform. (R-0001)
 
 It conducts persistent, measurable, reproducible experimental cycles using external AI
 agents, while retaining its own evolutionary state, knowledge, feedback, evaluation
@@ -18,8 +18,8 @@ infrastructure and intellectual property. (R-0001)
 
 ## Principles
 
-- **Genesis owns its state.** External agents do bounded work; the evolutionary record,
-  knowledge and evaluation stay in Genesis. (R-0001)
+- **Genesis Evolution owns its state.** External agents do bounded work; the evolutionary record,
+  knowledge and evaluation stay in Genesis Evolution. (R-0001)
 - **Human-guided first.** The immediate objective is one complete, human-guided cycle, not
   a fully autonomous platform. Approval is never inferred from silence. (R-0001)
 - **Evidence over claims.** Actual test results are kept distinct from unverified claims.

@@ -1,9 +1,9 @@
-import type { EnvMap, ResolvedExecutable } from '@genesis/platform';
+import type { EnvMap, ResolvedExecutable } from '@genesis-evolution/platform';
 
 /** Programs that reach a real, subscription-backed provider. */
 export const REAL_PROVIDER_PROGRAMS = ['codex', 'agy', 'antigravity', 'copilot'] as const;
 
-export const ALLOW_REAL_PROVIDERS_ENV = 'GENESIS_ALLOW_REAL_PROVIDERS';
+export const ALLOW_REAL_PROVIDERS_ENV = 'GENESIS_EVOLUTION_ALLOW_REAL_PROVIDERS';
 
 export class RealProviderSpawnBlockedError extends Error {
   constructor(message: string) {

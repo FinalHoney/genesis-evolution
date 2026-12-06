@@ -1,8 +1,8 @@
 {
-  "name": "genesis",
+  "name": "genesis-evolution",
   "version": "0.0.0",
   "private": true,
-  "description": "Genesis: adaptive intelligence and digital evolution platform (Phase 0/1 kernel).",
+  "description": "Genesis Evolution: adaptive intelligence and digital evolution platform (Phase 0/1 kernel).",
   "type": "module",
   "engines": {
     "node": ">=22.18.0 <23",

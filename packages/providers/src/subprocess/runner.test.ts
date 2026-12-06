@@ -2,7 +2,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPlatform, isProcessAlive, type Platform, type ResolvedExecutable } from '@genesis/platform';
+import { createPlatform, isProcessAlive, type Platform, type ResolvedExecutable } from '@genesis-evolution/platform';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { classifySubprocessEnd } from './classify.ts';
 import { runSubprocess, type SubprocessRequest } from './runner.ts';
@@ -22,7 +22,7 @@ const FAKE_CLI: ResolvedExecutable = {
 
 let cwd: string;
 beforeAll(async () => {
-  cwd = await realpath(await mkdtemp(join(tmpdir(), 'genesis-runner-')));
+  cwd = await realpath(await mkdtemp(join(tmpdir(), 'genesis-evolution-runner-')));
 });
 afterAll(async () => {
   await rm(cwd, { recursive: true, force: true });
@@ -83,17 +83,17 @@ describe(`runSubprocess (real processes on ${process.platform})`, () => {
   });
 
   it('gives the child exactly the environment it was passed', async () => {
-    process.env['GENESIS_TEST_HOST_SECRET'] = 'must-not-leak';
+    process.env['GENESIS_EVOLUTION_TEST_HOST_SECRET'] = 'must-not-leak';
     try {
       const result = await run(['env'], {
-        env: { ...platform.baseEnv(process.env), GENESIS_TEST_MARKER: 'passed-explicitly' },
+        env: { ...platform.baseEnv(process.env), GENESIS_EVOLUTION_TEST_MARKER: 'passed-explicitly' },
       });
       const childEnv = (JSON.parse(result.stdout) as { env: Record<string, string> }).env;
 
-      expect(childEnv['GENESIS_TEST_MARKER']).toBe('passed-explicitly');
-      expect(childEnv).not.toHaveProperty('GENESIS_TEST_HOST_SECRET');
+      expect(childEnv['GENESIS_EVOLUTION_TEST_MARKER']).toBe('passed-explicitly');
+      expect(childEnv).not.toHaveProperty('GENESIS_EVOLUTION_TEST_HOST_SECRET');
     } finally {
-      delete process.env['GENESIS_TEST_HOST_SECRET'];
+      delete process.env['GENESIS_EVOLUTION_TEST_HOST_SECRET'];
     }
   });
 
@@ -197,7 +197,7 @@ describe(`runSubprocess (real processes on ${process.platform})`, () => {
   it('refuses to start a real provider program during tests, even with the opt-in set', async () => {
     const spawn = vi.fn();
     const copilot = join(cwd, 'copilot');
-    process.env['GENESIS_ALLOW_REAL_PROVIDERS'] = '1';
+    process.env['GENESIS_EVOLUTION_ALLOW_REAL_PROVIDERS'] = '1';
     try {
       await expect(
         run(
@@ -208,7 +208,7 @@ describe(`runSubprocess (real processes on ${process.platform})`, () => {
       ).rejects.toThrow(RealProviderSpawnBlockedError);
       expect(spawn).not.toHaveBeenCalled();
     } finally {
-      delete process.env['GENESIS_ALLOW_REAL_PROVIDERS'];
+      delete process.env['GENESIS_EVOLUTION_ALLOW_REAL_PROVIDERS'];
     }
   });
 });

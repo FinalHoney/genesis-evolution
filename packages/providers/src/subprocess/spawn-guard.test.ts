@@ -1,4 +1,4 @@
-import type { ResolvedExecutable } from '@genesis/platform';
+import type { ResolvedExecutable } from '@genesis-evolution/platform';
 import { describe, expect, it } from 'vitest';
 import { detectRealProvider, evaluateSpawnGuard } from './spawn-guard.ts';
 
@@ -51,14 +51,14 @@ describe('spawn guard', () => {
 
   it('refuses a real provider unless the operator opted in', () => {
     expect(evaluateSpawnGuard(COPILOT, {})).toMatchObject({ allowed: false, provider: 'copilot' });
-    expect(evaluateSpawnGuard(COPILOT, { GENESIS_ALLOW_REAL_PROVIDERS: 'true' })).toMatchObject({
+    expect(evaluateSpawnGuard(COPILOT, { GENESIS_EVOLUTION_ALLOW_REAL_PROVIDERS: 'true' })).toMatchObject({
       allowed: false,
     });
-    expect(evaluateSpawnGuard(COPILOT, { GENESIS_ALLOW_REAL_PROVIDERS: '1' })).toEqual({ allowed: true });
+    expect(evaluateSpawnGuard(COPILOT, { GENESIS_EVOLUTION_ALLOW_REAL_PROVIDERS: '1' })).toEqual({ allowed: true });
   });
 
   it('always refuses a real provider while tests are running, even with the opt-in', () => {
-    const optedIn = { GENESIS_ALLOW_REAL_PROVIDERS: '1' };
+    const optedIn = { GENESIS_EVOLUTION_ALLOW_REAL_PROVIDERS: '1' };
 
     expect(evaluateSpawnGuard(COPILOT, { ...optedIn, VITEST: 'true' })).toMatchObject({ allowed: false });
     expect(evaluateSpawnGuard(COPILOT, { ...optedIn, NODE_ENV: 'test' })).toMatchObject({ allowed: false });

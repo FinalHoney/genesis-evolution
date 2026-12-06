@@ -15,7 +15,7 @@ deterministic mock provider, with every step recorded in PostgreSQL:
 3. Each candidate is stored as immutable artifacts and measured objectively.
 4. The generation waits for explicit human feedback. Nothing happens while it waits.
 5. The operator submits feedback through a CLI, with a decision to continue or stop.
-6. Genesis derives learnings from that feedback and uses them as inputs to the next
+6. Genesis Evolution derives learnings from that feedback and uses them as inputs to the next
    generation.
 
 Real provider bridges (Codex, Antigravity, Copilot) come after this works on the mock.

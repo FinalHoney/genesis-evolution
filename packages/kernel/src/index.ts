@@ -1,4 +1,4 @@
-export { ConfigError, ENVIRONMENT_ROLES, loadConfig, type EnvironmentRole, type GenesisConfig } from './config.ts';
+export { ConfigError, ENVIRONMENT_ROLES, loadConfig, type EnvironmentRole, type GenesisEvolutionConfig } from './config.ts';
 export {
   assertSafeArtifactPath,
   assertSafeArtifactPaths,

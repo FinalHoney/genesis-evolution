@@ -4,7 +4,7 @@ import { createWin32Platform } from './win32/index.ts';
 
 export class UnsupportedPlatformError extends Error {
   constructor(nodePlatform: string) {
-    super(`Genesis has no platform implementation for "${nodePlatform}".`);
+    super(`Genesis Evolution has no platform implementation for "${nodePlatform}".`);
     this.name = 'UnsupportedPlatformError';
   }
 }

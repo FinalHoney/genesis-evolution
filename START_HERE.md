@@ -4,7 +4,7 @@
 - Status: Current
 - Last updated: 2026-12-06
 
-Genesis is an independent adaptive intelligence and digital evolution platform. It runs
+Genesis Evolution is an independent adaptive intelligence and digital evolution platform. It runs
 persistent, measurable, reproducible experimental cycles using external AI agents, while
 keeping its own evolutionary state, knowledge, feedback and evaluation infrastructure.
 
@@ -28,8 +28,8 @@ Every document states its class in its header. A lower class never overrides a h
 | 4 | Approved plans | [docs/plans/](docs/plans/PHASE_0_1.md) |
 | 5 | Historical AI suggestions: handoffs, summaries, drafts | [docs/handoffs/](docs/handoffs/TEMPLATE.md), anything marked Draft |
 
-- Classes 1, 2 and 4, in that order, say what Genesis **should be**.
-- Class 3 says what Genesis **currently is**, and outranks any document's claim about that.
+- Classes 1, 2 and 4, in that order, say what Genesis Evolution **should be**.
+- Class 3 says what Genesis Evolution **currently is**, and outranks any document's claim about that.
 - If two sources conflict, write it in [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md),
   stop the affected work, and ask the founder.
 

@@ -23,7 +23,7 @@ const TASK: ProviderTask = {
 
 let workdir: string;
 beforeEach(async () => {
-  workdir = await mkdtemp(join(tmpdir(), 'genesis-invoke-'));
+  workdir = await mkdtemp(join(tmpdir(), 'genesis-evolution-invoke-'));
 });
 afterEach(async () => {
   await rm(workdir, { recursive: true, force: true });
@@ -205,7 +205,7 @@ describe('invokeProvider with the mock provider', () => {
 
   it('rejects a working directory that is relative, missing or not empty', async () => {
     const provider = scripted({ type: 'succeed', output: VALID_OUTPUT });
-    const occupied = await mkdtemp(join(tmpdir(), 'genesis-invoke-occupied-'));
+    const occupied = await mkdtemp(join(tmpdir(), 'genesis-evolution-invoke-occupied-'));
     await writeFile(join(occupied, 'leftover.txt'), 'from an earlier attempt');
 
     try {

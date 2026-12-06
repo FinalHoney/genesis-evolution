@@ -23,7 +23,8 @@ secrets*.json
 .antigravity/
 auth.json
 
-# Genesis runtime data: artifacts, agent working directories, databases
+# Genesis Evolution runtime data (including the pre-rename location)
+.genesis-evolution/
 .genesis/
 data/
 artifacts/

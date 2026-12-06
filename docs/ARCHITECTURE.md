@@ -98,6 +98,11 @@ Implemented in `packages/providers/src/invoke.ts`. In order:
 Environment variables, validated with Zod (`packages/kernel/src/config.ts`). See
 `.env.example`. There is no default database connection and no default data directory.
 
+After the project rename, shell settings for role, data directory and real-provider
+opt-in use `GENESIS_EVOLUTION_` instead of `GENESIS_`; `DATABASE_URL` is unchanged.
+Old names are not aliases. Leave the opt-in unset. Only its spelling changed from
+ADR 0003: the exact-value check, unconditional test guard and per-run approval remain.
+
 ## Tooling
 
 Node 22 (pinned), TypeScript, Vitest, Zod. Packages export TypeScript source; there is no

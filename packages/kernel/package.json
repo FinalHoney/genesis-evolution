@@ -1,14 +1,14 @@
 {
-  "name": "@genesis/kernel",
+  "name": "@genesis-evolution/kernel",
   "version": "0.0.0",
   "private": true,
-  "description": "Genesis Kernel: domain contracts, storage contract and configuration. Contains no domain-specific or operating-system-specific code.",
+  "description": "Genesis Evolution Kernel: domain contracts, storage contract and configuration. Contains no domain-specific or operating-system-specific code.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@genesis/providers": "*",
+    "@genesis-evolution/providers": "*",
     "zod": "^4.6.7"
   }
 }

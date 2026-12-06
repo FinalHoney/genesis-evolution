@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { invokeProvider, MockProvider, STRUCTURED_OUTPUT_ONLY } from '@genesis/providers';
+import { invokeProvider, MockProvider, STRUCTURED_OUTPUT_ONLY } from '@genesis-evolution/providers';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { sha256Hex } from '../hash.ts';
@@ -83,7 +83,7 @@ describe('domain contracts', () => {
       script: [{ type: 'succeed', output: { hypothesis: 'Short notes read better.', title: 'Hello', body: 'Hi.' } }],
     });
     const store = new InMemoryArtifactStore();
-    const workdir = await mkdtemp(join(tmpdir(), 'genesis-domain-'));
+    const workdir = await mkdtemp(join(tmpdir(), 'genesis-evolution-domain-'));
 
     try {
       const request = domain.candidate.buildRequest(BRIEF);

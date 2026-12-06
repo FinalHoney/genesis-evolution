@@ -1,5 +1,5 @@
 import type { ChildProcess } from 'node:child_process';
-import type { Platform, ResolvedExecutable, TerminationResult } from '@genesis/platform';
+import type { Platform, ResolvedExecutable, TerminationResult } from '@genesis-evolution/platform';
 import { evaluateSpawnGuard, RealProviderSpawnBlockedError } from './spawn-guard.ts';
 
 export interface SubprocessRequest {
