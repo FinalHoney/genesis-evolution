@@ -1,0 +1,26 @@
+# Local PostgreSQL for development and integration tests (M2).
+# Official multi-architecture image with no platform pin: runs natively on x64 and ARM64.
+# Published on the IPv4 loopback interface only; nothing outside this machine can reach it.
+# The password has no default: set GENESIS_EVOLUTION_PG_PASSWORD in .env (see .env.example).
+name: genesis-evolution
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: genesis_evolution
+      POSTGRES_PASSWORD: ${GENESIS_EVOLUTION_PG_PASSWORD:?set GENESIS_EVOLUTION_PG_PASSWORD in .env}
+      POSTGRES_DB: genesis_evolution_dev
+    ports:
+      - "127.0.0.1:${GENESIS_EVOLUTION_PG_PORT:-55432}:5432"
+    volumes:
+      # PostgreSQL 18+ images keep their data under /var/lib/postgresql/<major>.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U genesis_evolution -d genesis_evolution_dev"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:

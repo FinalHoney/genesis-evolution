@@ -16,10 +16,14 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "docs:check": "node scripts/docs-check.mjs",
-    "check": "npm run typecheck && npm run test && npm run docs:check"
+    "check": "npm run typecheck && npm run test && npm run docs:check",
+    "test:db": "node scripts/test-db.mjs",
+    "db:init": "node scripts/db-init.mjs",
+    "db:generate": "drizzle-kit generate"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

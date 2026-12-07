@@ -30,6 +30,8 @@ what Genesis should be.
 | 0006 | Private GitHub repository `FinalHoney/genesis-evolution` | 2026-12-06 | [0006-private-github-remote.md](0006-private-github-remote.md) |
 | 0007 | Local rename recovery and continuity validation at the M1 gate | 2026-12-06 | [0007-rename-recovery.md](0007-rename-recovery.md) |
 | 0008 | M1 provider audit corrections and deferred M4 findings | 2026-12-06 | [0008-m1-audit-corrections.md](0008-m1-audit-corrections.md) |
+| 0009 | M2 authorization and external Linux review evidence | 2026-12-06 | [0009-m2-authorization.md](0009-m2-authorization.md) |
+| 0010 | Session-only exception to install M2 prerequisites | 2026-12-06 | [0010-m2-install-exception.md](0010-m2-install-exception.md) |
 
 ## Approvals
 
@@ -37,6 +39,8 @@ what Genesis should be.
 | --- | --- | --- |
 | 2026-12-06 | [Phase 0/1 plan](../plans/PHASE_0_1.md), revision 5 | M0 and M1 only. Stop at the gate, report actual test results, and wait before M2. |
 | 2026-12-06 | Private remote ([0006](0006-private-github-remote.md)) | Add `FinalHoney/genesis-evolution` as `origin` and push the history of `main`. |
+| 2026-12-06 | M2 ([0009](0009-m2-authorization.md)) | M2 only. Stop at the M2 review checkpoint. |
+| 2026-12-06 | Prerequisite installs ([0010](0010-m2-install-exception.md)) | One session only: install what M2 needs (Docker Desktop and its WSL 2 dependency). |
 
 ## Standing prohibitions drawn from these records
 

@@ -108,5 +108,14 @@ ADR 0003: the exact-value check, unconditional test guard and per-run approval r
 
 ## Tooling
 
-Node 22 (pinned), TypeScript, Vitest, Zod. Packages export TypeScript source; there is no
-build step yet. PostgreSQL, Drizzle and Docker Compose arrive in M2.
+Node 22 (pinned), TypeScript, Vitest, Zod, Drizzle ORM over postgres.js, and PostgreSQL 18
+through Docker Compose. Packages export TypeScript source; there is no build step yet.
+
+## Database (M2)
+
+`packages/kernel/src/db`: schema, versioned migrations in `packages/kernel/migrations`, the
+environment stamp and role checks, and a harness that gives each test its own database.
+How the stamp and the loopback rule work: [ADR 0012](adr/0012-database-access-and-environment-stamp.md)
+(Proposed). Only the ledger foundation exists: `genesis_instance`, `experiments`,
+`generations`, `state_transitions`. Job, lineage, feedback and learning tables arrive with
+the milestones that use them.

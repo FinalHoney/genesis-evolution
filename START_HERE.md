@@ -63,9 +63,11 @@ system is in [docs/setup/](docs/setup/WINDOWS.md).
 
 ```
 packages/platform     operating-system behaviour behind one interface
-packages/kernel       domain contracts, storage contract, configuration
+packages/kernel       domain contracts, storage contract, configuration, database (M2)
+packages/kernel/migrations  versioned SQL migrations (Drizzle)
 packages/providers    provider contract, fail-closed invocation, mock, subprocess runner
-scripts/              portable Node scripts (documentation check)
+scripts/              portable Node scripts (documentation check, db:init, test:db)
+docker-compose.yml    local PostgreSQL, loopback only
 docs/                 requirements, decisions, plans, status, handoffs, setup
 ```
 

@@ -2,13 +2,16 @@
   "name": "@genesis-evolution/kernel",
   "version": "0.0.0",
   "private": true,
-  "description": "Genesis Evolution Kernel: domain contracts, storage contract and configuration. Contains no domain-specific or operating-system-specific code.",
+  "description": "Genesis Evolution Kernel: domain contracts, storage contract, configuration, database schema, migrations and environment-role checks. Contains no domain-specific or operating-system-specific code.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/db/testing.ts"
   },
   "dependencies": {
     "@genesis-evolution/providers": "*",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^3.4.10",
     "zod": "^4.6.7"
   }
 }

@@ -14,7 +14,7 @@ should record what happened in [STATUS.md](../STATUS.md) and fix this file.
 | Git | 2.40 or later | Xcode Command Line Tools or Homebrew |
 | Node.js | 22.18.0 or later in the 22 line | Other release lines are rejected by `engine-strict` |
 | npm | 10 or later | Comes with Node |
-| Docker Desktop | Not needed until M2 | The founder installs it; agents do not |
+| Docker Desktop | Needed from M2 for PostgreSQL | The founder installs it; agents do not. Database steps: [WINDOWS.md](WINDOWS.md#database-m2); untested on macOS |
 
 A version manager that reads `.nvmrc` or `.node-version` (nvm, fnm, Volta) will select the
 right Node. With nvm: `nvm install` in the repository folder.

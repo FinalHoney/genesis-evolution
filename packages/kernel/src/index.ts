@@ -21,6 +21,27 @@ export {
   type Trait,
   type TraitContract,
 } from './domain/contracts.ts';
+export {
+  assertDatabaseUrlAllowed,
+  assertStampMatches,
+  DatabaseRefusedError,
+  EXPERIMENT_STATUSES,
+  GENERATION_STATES,
+  initializeDatabase,
+  MIGRATIONS_FOLDER,
+  openDatabase,
+  parseStampRows,
+  schema,
+  type DatabaseHandle,
+  type DatabaseRefusal,
+  type DatabaseTarget,
+  type ExperimentStatus,
+  type GenerationState,
+  type GenesisDatabase,
+  type InitializeResult,
+  type InstanceStamp,
+  type OpenOptions,
+} from './db/index.ts';
 export { DomainRegistry, DomainRegistryError } from './domain/registry.ts';
 export { sha256Hex } from './hash.ts';
 export {

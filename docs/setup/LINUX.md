@@ -14,7 +14,7 @@ record what happened in [STATUS.md](../STATUS.md) and fix this file.
 | Git | 2.40 or later | From the distribution |
 | Node.js | 22.18.0 or later in the 22 line | Other release lines are rejected by `engine-strict` |
 | npm | 10 or later | Comes with Node |
-| Docker Engine with Compose | Not needed until M2 | Installed by the operator; agents do not |
+| Docker Engine with Compose | Needed from M2 for PostgreSQL | Installed by the operator; agents do not. Database steps: [WINDOWS.md](WINDOWS.md#database-m2); untested on Linux |
 
 A version manager that reads `.nvmrc` or `.node-version` (nvm, fnm, Volta) will select the
 right Node. With nvm: `nvm install` in the repository folder.
