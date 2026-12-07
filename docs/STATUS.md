@@ -1,7 +1,7 @@
 # Implementation status
 
 - Authority class: 3 (Verified implementation evidence)
-- Status: Current as of the M1 gate
+- Status: Current as of the M2 review checkpoint
 - Last verified: 2026-12-06
 
 This document separates what was actually run from what is only written or planned. If it
@@ -9,10 +9,13 @@ disagrees with the code or the tests, the code and tests are right and this file
 
 ## Summary
 
-- M0 and M1 are implemented and their tests pass on **Windows 11 x64 only**.
-- Nothing from M2 onwards exists: no database, job queue, worker, CLI, domain plugin or
-  real provider bridge.
-- No acceptance criterion that needs PostgreSQL or the worker is met yet.
+- M0, M1 and M2 are implemented and their tests pass on **Windows 11 x64 only**.
+- M2 adds PostgreSQL through Docker Compose, the Drizzle schema and migrations, the
+  environment stamp with fail-closed role checks, and a harness that creates its own test
+  databases. Its 11 integration tests ran against a real PostgreSQL 18.7 container.
+- Nothing from M3 onwards exists: no job queue, worker, CLI, domain plugin or real provider
+  bridge.
+- Only the PostgreSQL persistence criterion is met; nothing that needs the worker is.
 - No real AI provider has been invoked, by tests or otherwise.
 
 ## Last verified run
@@ -22,15 +25,20 @@ disagrees with the code or the tests, the code and tests are right and this file
 | Date | 2026-12-06 |
 | Operating system | Windows 11 Pro, x64 |
 | Node / npm | 22.18.0 / 10.9.3 |
-| Tool versions | TypeScript 7.0.2, Vitest 5.1.2, Zod 4.6.7 |
-| Audit corrections | `f575b1e` (M1 provider invocation); previous recovery baseline `a5fe48d` |
+| Tool versions | TypeScript 7.0.2, Vitest 5.1.2, Zod 4.6.7, drizzle-orm 0.45.4, postgres (postgres.js) 3.4.10, drizzle-kit 0.31.11 |
+| Database | Docker Desktop 4.101.0, engine 29.10.1 (linux/amd64, WSL 2), Compose 5.8.1, image `postgres:18` = PostgreSQL 18.7 |
+| Commit | M2 implementation, recorded in the [handoff](handoffs/2026-12-06-04.md); previous M1 audit `f575b1e` |
 
 | Command | Result |
 | --- | --- |
-| `npm ci` | Succeeded during rename recovery; no dependency changes or reinstall during audit |
+| `npm ci` / `npm run check` at session start | Passed: 13 files, 108 tests (M1 baseline confirmed) |
 | `npm run typecheck` | 0 errors |
-| `npm test` | 13 test files, **108 passed, 0 failed, 0 skipped** (97 baseline + 11 regressions) |
+| `npm run check` with `GENESIS_EVOLUTION_TEST_DATABASE_URL` set | 16 test files, **154 passed, 0 failed, 0 skipped**; `docs:check` passed |
+| `npm run check` without a test server | 15 files passed, 1 skipped: **143 passed, 11 skipped** (the integration tests) |
+| `npm run test:db` | 3 files, **45 passed** |
+| `npm run db:init` twice | Stamped `development` once, then reported already stamped |
 | `npm run docs:check` | Passed |
+| `npm audit` | 4 moderate, all in `drizzle-kit`'s esbuild (OQ-017) |
 
 Tests per file:
 
@@ -47,7 +55,10 @@ Tests per file:
 | 23 | `packages/kernel/src/domain/artifact-path.test.ts` | Logic |
 | 2 | `packages/kernel/src/domain/contracts.test.ts` | Test domain with the mock provider |
 | 3 | `packages/kernel/src/storage/memory.test.ts` | In-memory reference store |
-| 5 | `packages/kernel/src/config.test.ts` | Logic |
+| 6 | `packages/kernel/src/config.test.ts` | Logic |
+| 31 | `packages/kernel/src/db/policy.test.ts` | Logic: connection-string, stamp and role rules |
+| 3 | `packages/kernel/src/db/testing.test.ts` | Logic: test-server configuration |
+| 11 | `packages/kernel/src/db/database.test.ts` | **Real PostgreSQL**, own databases; skipped without a test server |
 | 8 | `scripts/docs-check.test.mjs` | Temporary directories |
 
 **Historical baseline (`692e246`), not repeated during recovery.** Two safety-critical lines were broken on purpose, one at
@@ -56,14 +67,23 @@ termination, and the refusal to start a provider that cannot enforce a restricti
 tests failed, exactly the ones covering those lines. This was a one-off manual check; it
 is not part of the suite.
 
+**M2 mutation check (this session).** The role comparison in `assertStampMatches` was
+disabled once and the database tests run: 7 failed (5 policy, 2 integration), then the line
+was restored. One-off, not part of the suite.
+
 ## Platform matrix
 
-| Platform | `npm ci` | Type-check | Logic tests | Real-process tests | Verdict |
-| --- | --- | --- | --- | --- | --- |
-| Windows 11 x64 | Passed | Passed | Passed | Passed, `win32` implementation | **Tested** |
-| macOS ARM64 | Not run | Not run | Not run | Not run | Untested |
-| macOS x64 | Not run | Not run | Not run | Not run | Untested |
-| Linux x64 / ARM64 | Not run | Not run | Not run | Not run | Untested |
+| Platform | `npm ci` | Type-check | Logic tests | Real-process tests | Database tests | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows 11 x64 | Passed | Passed | Passed | Passed, `win32` implementation | Passed, PostgreSQL 18.7 in Docker Desktop (amd64) | **Tested** |
+| macOS ARM64 | Not run | Not run | Not run | Not run | Not run | Untested |
+| macOS x64 | Not run | Not run | Not run | Not run | Not run | Untested |
+| Linux x64 / ARM64 | Not run | Not run | Partial, external: 14 targeted provider invocation tests passed | Not run | Not run | Untested. Full suite did not initialize (Windows-native dependencies in the archive, Node below the pinned minimum). Not claimed compatible |
+
+- The Linux row records an external source-level review reported by the founder in
+  [Requirement 0009](requirements/0009-m2-authorization.md). It was not run in this repository's sessions.
+- The `postgres:18` image manifest lists linux/amd64 and linux/arm64/v8, among others. Only
+  amd64 has run.
 
 - No test is skipped by operating system. The real-process tests use the platform
   implementation of the system they run on, so on Windows they exercised `win32` only.
@@ -94,6 +114,15 @@ is not part of the suite.
 | Artifact path rules for untrusted paths, portable across systems | `artifact-path.test.ts` |
 | Storage contract: content-addressed, idempotent put; verified get | `memory.test.ts` |
 | Configuration from environment variables; no default database; values not echoed in errors | `config.test.ts` |
+| Versioned migrations create the ledger foundation (`genesis_instance`, `experiments`, `generations`, `state_transitions`) and its triggers; re-running applies nothing | `database.test.ts` |
+| Persistence round trip through separate connections: JSON, hashes, source ids, ordered transitions, status update | `database.test.ts` |
+| Database constraints: status and state lists, SHA-256 format, unique generation index, foreign keys | `database.test.ts` |
+| `state_transitions` and the environment stamp reject UPDATE, DELETE and TRUNCATE; a second stamp row is rejected | `database.test.ts` |
+| Fail-closed role checks: missing, malformed, other-role or other-instance stamps refused before use; authoritative needs an explicit instance id; an authoritative database cannot be created | `policy.test.ts`, `database.test.ts` |
+| Development and test reach only loopback hosts; host-redirecting URL parameters refused; connection strings not echoed | `policy.test.ts` |
+| Development and test refused against a (simulated) authoritative database, which the harness also refuses to drop | `database.test.ts` |
+| Each test creates, migrates, stamps and drops its own `genesis_evolution_test_*` database; unstamped databases with tables are not migrated; no test database left behind | `database.test.ts`, checked with `psql` after the run |
+| Compose publishes PostgreSQL on 127.0.0.1 only: listener on 127.0.0.1:55432, connection to the LAN address refused | Manual check this session (`docker port`, `Get-NetTCPConnection`, `Test-NetConnection`) |
 | Documentation consistency check | `docs-check.test.mjs`; passes on this repository |
 
 ## Written but not verified
@@ -119,12 +148,17 @@ is not part of the suite.
 - A npm launcher is run with Genesis Evolution's own Node binary, not a `node.exe` next to the launcher.
 - A descendant that moves itself to a new session (POSIX) or outlives its parent (Windows)
   cannot be detected.
+- The environment stamp, its triggers and the loopback rule guard against accidents. A
+  database superuser can remove triggers or rewrite the stamp; they are not a security boundary.
+- `npm test` silently skips the 11 database tests when `GENESIS_EVOLUTION_TEST_DATABASE_URL` is
+  unset. `npm run test:db` fails instead. Without CI (OQ-008) nothing forces either to run.
+- Preflight responses are not schema-validated (OQ-016); deferred to before M9 by the founder.
 
 ## Acceptance criteria from Requirement 0001
 
 | Criterion | State |
 | --- | --- |
-| PostgreSQL persistence works | Not started (M2) |
+| PostgreSQL persistence works | **Met on Windows x64**: migration and round-trip tests against PostgreSQL 18.7 (M2) |
 | The worker executes a deterministic mock experiment end to end | Not started (M5, M8) |
 | All state transitions are persisted | Not started (M5) |
 | Worker termination and restart are tested | Not started (M8) |
@@ -148,4 +182,7 @@ is not part of the suite.
 
 ## Planned
 
-M2 to M10 and later items are in [ROADMAP.md](ROADMAP.md). None is started or authorized.
+M3 to M10 and later items are in [ROADMAP.md](ROADMAP.md). None is started or authorized.
+
+The plan's acceptance row "Development cannot touch the authoritative database" is covered
+for M2 (role-mismatch and refusal tests); its M3 part, for the worker and CLI, is not started.

@@ -14,15 +14,15 @@ authorized needs the founder's go-ahead first.
 | --- | --- | --- | --- |
 | M0 | Repository, hygiene files, pinned Node, lockfile, continuity documents, ADRs 0001–0011, `docs:check` | Done | Yes |
 | M1 | Provider and domain contracts, restriction profile, storage contract, mock provider, platform package, subprocess runner, spawn guard | Done | Yes |
-| **Gate** | **Report actual M0/M1 results to the founder and wait** | **Here** | — |
-| M2 | Docker Compose, Drizzle schema, migrations, database role stamp, integration-test harness | Not started | No. Also needs Docker Desktop, installed by the founder |
+| M2 | Docker Compose, Drizzle schema, migrations, database role stamp, integration-test harness | Done, awaiting review | Yes ([Requirement 0009](requirements/0009-m2-authorization.md)) |
+| **Gate** | **M2 review checkpoint: report actual M2 results to the founder and wait** | **Here** | — |
 | M3 | Job engine: claiming, leases, fencing, bounded retries, idempotency, reconciliation, transactional concurrency limit | Not started | No |
 | M4 | Lineage, objective evaluations, filesystem artifact store with atomic writes, verification, recovery | Not started | No |
 | M5 | Generation state machine, stage handlers, worker process, pause, cancel, budget, blocking on unknown outcomes | Not started | No |
 | M6 | Feedback events, deterministic learning, context assembly, CLI | Not started | No |
 | M7 | Project 001 domain plugin: navigation components, static checks only | Not started | No |
 | M8 | Acceptance suite, one test per criterion, including killing and restarting a real worker | Not started | No |
-| M9 | Copilot, Codex and Antigravity bridges, tested against recorded fixtures | Not started | No |
+| M9 | Copilot, Codex and Antigravity bridges, tested against recorded fixtures. Must first resolve [OQ-016](OPEN_QUESTIONS.md) (runtime validation of preflight responses) | Not started | No |
 | M10 | Live validation: one minimal prompt per installed provider, asking before each run | Not started | No |
 
 ## Future acceptance test: fresh-session continuity
