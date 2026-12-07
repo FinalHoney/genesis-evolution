@@ -14,7 +14,7 @@ authorized needs the founder's go-ahead first.
 | --- | --- | --- | --- |
 | M0 | Repository, hygiene files, pinned Node, lockfile, continuity documents, ADRs 0001–0011, `docs:check` | Done | Yes |
 | M1 | Provider and domain contracts, restriction profile, storage contract, mock provider, platform package, subprocess runner, spawn guard | Done | Yes |
-| M2 | Docker Compose, Drizzle schema, migrations, database role stamp, integration-test harness | Done, awaiting review | Yes ([Requirement 0009](requirements/0009-m2-authorization.md)) |
+| M2 | Docker Compose, Drizzle schema, migrations, database role stamp, integration-test harness | Done; audit corrections ([Requirement 0011](requirements/0011-m2-audit-corrections.md)) done, awaiting review | Yes ([Requirement 0009](requirements/0009-m2-authorization.md)) |
 | **Gate** | **M2 review checkpoint: report actual M2 results to the founder and wait** | **Here** | — |
 | M3 | Job engine: claiming, leases, fencing, bounded retries, idempotency, reconciliation, transactional concurrency limit | Not started | No |
 | M4 | Lineage, objective evaluations, filesystem artifact store with atomic writes, verification, recovery | Not started | No |

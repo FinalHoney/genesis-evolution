@@ -11,11 +11,11 @@ Read the current state, then open only the rows that match your task.
 | | |
 | --- | --- |
 | Phase | 0/1: subscription bridge and kernel |
-| Milestone | M0, M1 and M2 complete. Stopped at the M2 review checkpoint. |
-| Latest handoff | [M2 database at the review checkpoint](docs/handoffs/2026-12-06-04.md) |
+| Milestone | M0, M1 and M2 complete; M2 audit corrections made. Stopped at the M2 review checkpoint. |
+| Latest handoff | [M2 audit corrections at the review checkpoint](docs/handoffs/2026-12-06-05.md) |
 | Verified results | [docs/STATUS.md](docs/STATUS.md) |
-| Next authorized action | **None.** Wait for the founder to review the M2 results. |
-| Blocking M3 | Founder go-ahead; founder review of ADR 0012 (OQ-018) |
+| Next authorized action | **None.** Wait for the founder to review the M2 corrections. |
+| Blocking M3 | Founder go-ahead; founder review of the ADR 0012 corrections (OQ-018, OQ-019) |
 
 ## What to read for a task
 

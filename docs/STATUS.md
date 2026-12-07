@@ -1,7 +1,7 @@
 # Implementation status
 
 - Authority class: 3 (Verified implementation evidence)
-- Status: Current as of the M2 review checkpoint
+- Status: Current as of the M2 review checkpoint, after the M2 audit corrections
 - Last verified: 2026-12-06
 
 This document separates what was actually run from what is only written or planned. If it
@@ -12,7 +12,10 @@ disagrees with the code or the tests, the code and tests are right and this file
 - M0, M1 and M2 are implemented and their tests pass on **Windows 11 x64 only**.
 - M2 adds PostgreSQL through Docker Compose, the Drizzle schema and migrations, the
   environment stamp with fail-closed role checks, and a harness that creates its own test
-  databases. Its 11 integration tests ran against a real PostgreSQL 18.7 container.
+  databases. Its 26 integration tests ran against a real PostgreSQL 18.7 container.
+- The M2 audit corrections ([Requirement 0011](requirements/0011-m2-audit-corrections.md)) are in
+  `50633b1`: one interpretation of the connection string, a pinned schema, serialized and stricter
+  initialization, identity-checked test cleanup, and immutable historical columns (migration 0002).
 - Nothing from M3 onwards exists: no job queue, worker, CLI, domain plugin or real provider
   bridge.
 - Only the PostgreSQL persistence criterion is met; nothing that needs the worker is.
@@ -27,16 +30,16 @@ disagrees with the code or the tests, the code and tests are right and this file
 | Node / npm | 22.18.0 / 10.9.3 |
 | Tool versions | TypeScript 7.0.2, Vitest 5.1.2, Zod 4.6.7, drizzle-orm 0.45.4, postgres (postgres.js) 3.4.10, drizzle-kit 0.31.11 |
 | Database | Docker Desktop 4.101.0, engine 29.10.1 (linux/amd64, WSL 2), Compose 5.8.1, image `postgres:18` = PostgreSQL 18.7 |
-| Commit | M2 implementation, recorded in the [handoff](handoffs/2026-12-06-04.md); previous M1 audit `f575b1e` |
+| Commit | `50633b1` M2 audit corrections ([handoff](handoffs/2026-12-06-05.md)); M2 `c9552d4`; M1 audit `f575b1e` |
 
 | Command | Result |
 | --- | --- |
-| `npm ci` / `npm run check` at session start | Passed: 13 files, 108 tests (M1 baseline confirmed) |
+| `npm run check` at session start (`7d1ee7e`, database tests required) | Passed: 16 files, 154 tests (M2 baseline confirmed) |
 | `npm run typecheck` | 0 errors |
-| `npm run check` with `GENESIS_EVOLUTION_TEST_DATABASE_URL` set | 16 test files, **154 passed, 0 failed, 0 skipped**; `docs:check` passed |
-| `npm run check` without a test server | 15 files passed, 1 skipped: **143 passed, 11 skipped** (the integration tests) |
-| `npm run test:db` | 3 files, **45 passed** |
-| `npm run db:init` twice | Stamped `development` once, then reported already stamped |
+| `npm run check` with `GENESIS_EVOLUTION_TEST_DATABASE_URL` set and `GENESIS_EVOLUTION_REQUIRE_DB_TESTS=1` | 16 test files, **191 passed, 0 failed, 0 skipped**; `docs:check` passed |
+| `npm test` without a test server | 15 files passed, 1 skipped: **165 passed, 26 skipped** (the integration tests) |
+| `npm run test:db` | 3 files, **82 passed** |
+| `npm run db:init` | Upgraded the existing development database in place: 3 migrations, 10 triggers, stamp unchanged |
 | `npm run docs:check` | Passed |
 | `npm audit` | 4 moderate, all in `drizzle-kit`'s esbuild (OQ-017) |
 
@@ -56,9 +59,9 @@ Tests per file:
 | 2 | `packages/kernel/src/domain/contracts.test.ts` | Test domain with the mock provider |
 | 3 | `packages/kernel/src/storage/memory.test.ts` | In-memory reference store |
 | 6 | `packages/kernel/src/config.test.ts` | Logic |
-| 31 | `packages/kernel/src/db/policy.test.ts` | Logic: connection-string, stamp and role rules |
+| 53 | `packages/kernel/src/db/policy.test.ts` | Logic: connection-string normalization, stamp and role rules |
 | 3 | `packages/kernel/src/db/testing.test.ts` | Logic: test-server configuration |
-| 11 | `packages/kernel/src/db/database.test.ts` | **Real PostgreSQL**, own databases; skipped without a test server |
+| 26 | `packages/kernel/src/db/database.test.ts` | **Real PostgreSQL**, own databases; skipped without a test server |
 | 8 | `scripts/docs-check.test.mjs` | Temporary directories |
 
 **Historical baseline (`692e246`), not repeated during recovery.** Two safety-critical lines were broken on purpose, one at
@@ -67,9 +70,15 @@ termination, and the refusal to start a provider that cannot enforce a restricti
 tests failed, exactly the ones covering those lines. This was a one-off manual check; it
 is not part of the suite.
 
-**M2 mutation check (this session).** The role comparison in `assertStampMatches` was
-disabled once and the database tests run: 7 failed (5 policy, 2 integration), then the line
-was restored. One-off, not part of the suite.
+**M2 mutation check.** The role comparison in `assertStampMatches` was disabled once and
+the database tests run: 7 failed (5 policy, 2 integration), then the line was restored.
+
+**M2 audit regressions.** The new `database.test.ts` was run once against the pre-correction
+implementation (`c9552d4` policy, database, harness, no migration 0002): 16 of 26 failed, all
+15 new cases plus the trigger list. Removing only the advisory lock failed both concurrency
+tests. Both were restored. The three URL defects were reproduced against postgres.js 3.4.10
+before the change: `[::1]` became host `[`, `%5F` stayed encoded in the driver, and malformed
+encoding threw `URIError`. All one-off checks, not part of the suite.
 
 ## Platform matrix
 
@@ -118,10 +127,16 @@ was restored. One-off, not part of the suite.
 | Persistence round trip through separate connections: JSON, hashes, source ids, ordered transitions, status update | `database.test.ts` |
 | Database constraints: status and state lists, SHA-256 format, unique generation index, foreign keys | `database.test.ts` |
 | `state_transitions` and the environment stamp reject UPDATE, DELETE and TRUNCATE; a second stamp row is rejected | `database.test.ts` |
+| `experiments` and `generations` reject DELETE and TRUNCATE; only `status`/`pause_reason` and `state` can be updated; inputs, hashes, source ids, index, parent and timestamps are frozen, through raw SQL and Drizzle (migration 0002) | `database.test.ts` |
 | Fail-closed role checks: missing, malformed, other-role or other-instance stamps refused before use; authoritative needs an explicit instance id; an authoritative database cannot be created | `policy.test.ts`, `database.test.ts` |
 | Development and test reach only loopback hosts; host-redirecting URL parameters refused; connection strings not echoed | `policy.test.ts` |
+| One interpretation of the connection string: IPv6 loopback unbracketed, database, user and password decoded once, malformed encoding and control characters refused with a controlled error, only `sslmode` accepted (`search_path`, `options` and others refused), driver options set explicitly | `policy.test.ts`; percent-encoded database name opened for real in `database.test.ts` |
+| Operations stay in `public` even when the database defaults `search_path` to a decoy schema; a database where `public` does not resolve is refused | `database.test.ts` |
 | Development and test refused against a (simulated) authoritative database, which the harness also refuses to drop | `database.test.ts` |
-| Each test creates, migrates, stamps and drops its own `genesis_evolution_test_*` database; unstamped databases with tables are not migrated; no test database left behind | `database.test.ts`, checked with `psql` after the run |
+| Each test creates, migrates, stamps and drops its own `genesis_evolution_test_*` database; no test database left behind | `database.test.ts`, checked with `psql` after the run |
+| Unstamped databases holding any user object (other schema, view, function, type, extension) are refused and left untouched | `database.test.ts` |
+| Five concurrent initializations produce one stamp and one migration history; concurrent development and test initializations: exactly one role wins, the other is refused | `database.test.ts` (fails without the advisory lock) |
+| Test cleanup refuses an unstamped database and a test database with another instance id | `database.test.ts` |
 | Compose publishes PostgreSQL on 127.0.0.1 only: listener on 127.0.0.1:55432, connection to the LAN address refused | Manual check this session (`docker port`, `Get-NetTCPConnection`, `Test-NetConnection`) |
 | Documentation consistency check | `docs-check.test.mjs`; passes on this repository |
 
@@ -150,8 +165,16 @@ was restored. One-off, not part of the suite.
   cannot be detected.
 - The environment stamp, its triggers and the loopback rule guard against accidents. A
   database superuser can remove triggers or rewrite the stamp; they are not a security boundary.
-- `npm test` silently skips the 11 database tests when `GENESIS_EVOLUTION_TEST_DATABASE_URL` is
+- `npm test` silently skips the 26 database tests when `GENESIS_EVOLUTION_TEST_DATABASE_URL` is
   unset. `npm run test:db` fails instead. Without CI (OQ-008) nothing forces either to run.
+- IPv6 loopback (`[::1]`) is proven only at the parsing and driver-option level: the Compose
+  port is published on 127.0.0.1, so no real connection over `::1` was made.
+- An unstamped database that already has a `genesis_instance` table is treated as an
+  interrupted initialization of our own and completed, not refused.
+- The drop check and the drop are separate statements; a rename in between is not detected.
+- Historical-column immutability covers `experiments` and `generations`, the only ledger
+  tables that exist. Later tables need their own guards in their milestones.
+- The live integration tests have not been independently rerun outside this machine.
 - Preflight responses are not schema-validated (OQ-016); deferred to before M9 by the founder.
 
 ## Acceptance criteria from Requirement 0001
