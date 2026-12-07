@@ -1,0 +1,357 @@
+{
+  "id": "f32a294d-368f-47e3-a0c5-f9ee2420e36c",
+  "prevId": "b219f207-2a9e-4ee4-9c81-70c0fbfd4286",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.experiments": {
+      "name": "experiments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "config": {
+          "name": "config",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "policy_hash": {
+          "name": "policy_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ACTIVE'"
+        },
+        "pause_reason": {
+          "name": "pause_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "experiments_status": {
+          "name": "experiments_status",
+          "value": "\"experiments\".\"status\" in ('ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELLED', 'FAILED')"
+        },
+        "experiments_policy_hash": {
+          "name": "experiments_policy_hash",
+          "value": "\"experiments\".\"policy_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "experiments_domain_not_empty": {
+          "name": "experiments_domain_not_empty",
+          "value": "length(\"experiments\".\"domain\") > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.generations": {
+      "name": "generations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "experiment_id": {
+          "name": "experiment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "index": {
+          "name": "index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'QUEUED'"
+        },
+        "inputs": {
+          "name": "inputs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inputs_hash": {
+          "name": "inputs_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "input_source_ids": {
+          "name": "input_source_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "generations_experiment_id_experiments_id_fk": {
+          "name": "generations_experiment_id_experiments_id_fk",
+          "tableFrom": "generations",
+          "columnsFrom": [
+            "experiment_id"
+          ],
+          "tableTo": "experiments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "generations_experiment_index": {
+          "name": "generations_experiment_index",
+          "columns": [
+            "experiment_id",
+            "index"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "generations_index_non_negative": {
+          "name": "generations_index_non_negative",
+          "value": "\"generations\".\"index\" >= 0"
+        },
+        "generations_state": {
+          "name": "generations_state",
+          "value": "\"generations\".\"state\" in ('QUEUED', 'PLANNING', 'GENERATING', 'EVALUATING', 'AWAITING_FEEDBACK', 'LEARNING', 'COMPLETED', 'PAUSED', 'FAILED', 'CANCELLED')"
+        },
+        "generations_inputs_hash": {
+          "name": "generations_inputs_hash",
+          "value": "\"generations\".\"inputs_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "generations_input_source_ids_array": {
+          "name": "generations_input_source_ids_array",
+          "value": "jsonb_typeof(\"generations\".\"input_source_ids\") = 'array'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.genesis_instance": {
+      "name": "genesis_instance",
+      "schema": "",
+      "columns": {
+        "singleton": {
+          "name": "singleton",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "instance_id": {
+          "name": "instance_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stamped_at": {
+          "name": "stamped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "genesis_instance_instance_id_unique": {
+          "name": "genesis_instance_instance_id_unique",
+          "columns": [
+            "instance_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "genesis_instance_singleton": {
+          "name": "genesis_instance_singleton",
+          "value": "\"genesis_instance\".\"singleton\""
+        },
+        "genesis_instance_role": {
+          "name": "genesis_instance_role",
+          "value": "\"genesis_instance\".\"role\" in ('development', 'test', 'authoritative')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.state_transitions": {
+      "name": "state_transitions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "state_transitions_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "generation_id": {
+          "name": "generation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_state": {
+          "name": "from_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_state": {
+          "name": "to_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor": {
+          "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fencing_token": {
+          "name": "fencing_token",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "state_transitions_generation_id_generations_id_fk": {
+          "name": "state_transitions_generation_id_generations_id_fk",
+          "tableFrom": "state_transitions",
+          "columnsFrom": [
+            "generation_id"
+          ],
+          "tableTo": "generations",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "state_transitions_from_state": {
+          "name": "state_transitions_from_state",
+          "value": "\"state_transitions\".\"from_state\" is null or \"state_transitions\".\"from_state\" in ('QUEUED', 'PLANNING', 'GENERATING', 'EVALUATING', 'AWAITING_FEEDBACK', 'LEARNING', 'COMPLETED', 'PAUSED', 'FAILED', 'CANCELLED')"
+        },
+        "state_transitions_to_state": {
+          "name": "state_transitions_to_state",
+          "value": "\"state_transitions\".\"to_state\" in ('QUEUED', 'PLANNING', 'GENERATING', 'EVALUATING', 'AWAITING_FEEDBACK', 'LEARNING', 'COMPLETED', 'PAUSED', 'FAILED', 'CANCELLED')"
+        },
+        "state_transitions_actor_not_empty": {
+          "name": "state_transitions_actor_not_empty",
+          "value": "length(\"state_transitions\".\"actor\") > 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

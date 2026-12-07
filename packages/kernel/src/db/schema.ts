@@ -54,6 +54,7 @@ export const genesisInstance = pgTable(
   ],
 );
 
+/** Ledger row: only `status` and `pause_reason` may change; no DELETE or TRUNCATE (migration 0002). */
 export const experiments = pgTable(
   'experiments',
   {
@@ -72,6 +73,7 @@ export const experiments = pgTable(
   ],
 );
 
+/** Ledger row: only `state` may change; inputs, hashes and sources are frozen (migration 0002). */
 export const generations = pgTable(
   'generations',
   {

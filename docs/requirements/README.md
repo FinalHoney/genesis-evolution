@@ -32,6 +32,7 @@ what Genesis should be.
 | 0008 | M1 provider audit corrections and deferred M4 findings | 2026-12-06 | [0008-m1-audit-corrections.md](0008-m1-audit-corrections.md) |
 | 0009 | M2 authorization and external Linux review evidence | 2026-12-06 | [0009-m2-authorization.md](0009-m2-authorization.md) |
 | 0010 | Session-only exception to install M2 prerequisites | 2026-12-06 | [0010-m2-install-exception.md](0010-m2-install-exception.md) |
+| 0011 | M2 audit corrections; ADR 0012 accepted in principle | 2026-12-06 | [0011-m2-audit-corrections.md](0011-m2-audit-corrections.md) |
 
 ## Approvals
 

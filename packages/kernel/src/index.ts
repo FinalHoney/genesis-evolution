@@ -27,11 +27,13 @@ export {
   DatabaseRefusedError,
   EXPERIMENT_STATUSES,
   GENERATION_STATES,
+  GENESIS_SCHEMA,
   initializeDatabase,
   MIGRATIONS_FOLDER,
   openDatabase,
   parseStampRows,
   schema,
+  type ConnectionTarget,
   type DatabaseHandle,
   type DatabaseRefusal,
   type DatabaseTarget,
@@ -41,6 +43,7 @@ export {
   type InitializeResult,
   type InstanceStamp,
   type OpenOptions,
+  type SslMode,
 } from './db/index.ts';
 export { DomainRegistry, DomainRegistryError } from './domain/registry.ts';
 export { sha256Hex } from './hash.ts';

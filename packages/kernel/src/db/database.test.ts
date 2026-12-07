@@ -92,6 +92,12 @@ describe.skipIf(serverUrl === null)('PostgreSQL integration (independently creat
         const triggers = await sql<{ tgname: string }[]>`
           select tgname from pg_catalog.pg_trigger where not tgisinternal order by tgname`;
         expect(triggers.map((row) => row.tgname)).toEqual([
+          'experiments_immutable_history',
+          'experiments_no_delete',
+          'experiments_no_truncate',
+          'generations_immutable_history',
+          'generations_no_delete',
+          'generations_no_truncate',
           'genesis_instance_immutable',
           'genesis_instance_no_truncate',
           'state_transitions_append_only',
@@ -305,6 +311,194 @@ describe.skipIf(serverUrl === null)('PostgreSQL integration (independently creat
       });
       expect(await refusalOf(dropTestDatabase(server, 'postgres'))).toBe('NOT_A_TEST_DATABASE');
       expect(await refusalOf(dropTestDatabase(server, 'genesis_evolution_dev'))).toBe('NOT_A_TEST_DATABASE');
+    });
+
+    it('refuses to drop a harness-named database whose instance id differs, or which is unstamped', async () => {
+      const other = await createTestDatabase(server);
+      created.push(other);
+      expect(await refusalOf(dropTestDatabase(server, other.name, primary.stamp.instanceId))).toBe('INSTANCE_MISMATCH');
+
+      const name = randomTestName();
+      unmanaged.push(name);
+      await createEmptyDatabase(server, name);
+      expect(await refusalOf(dropTestDatabase(server, name))).toBe('NOT_A_TEST_DATABASE');
+      await withRaw(server, async (sql) => {
+        const present = await sql`select datname from pg_catalog.pg_database where datname in (${other.name}, ${name})`;
+        expect(present).toHaveLength(2);
+      });
+    });
+  });
+
+  describe('connection normalization (audit corrections)', () => {
+    it('connects to a percent-encoded database name as the policy decoded it', async () => {
+      const encoded = new URL(primary.url);
+      encoded.pathname = `/${primary.name.replaceAll('_', '%5F')}`;
+      const handle = await openDatabase({ role: 'test', databaseUrl: encoded.toString(), expectedInstanceId: primary.stamp.instanceId });
+      try {
+        expect(handle.stamp).toEqual(primary.stamp);
+      } finally {
+        await handle.close();
+      }
+    });
+
+    it('keeps reads and writes in the Genesis schema when the database defaults search_path elsewhere', async () => {
+      const isolated = await createTestDatabase(server);
+      created.push(isolated);
+      await withRaw(isolated.url, async (sql) => {
+        await sql`create schema decoy`;
+        await sql`create table decoy.experiments (like public.experiments including all)`;
+        await sql.unsafe(`alter database "${isolated.name}" set search_path = decoy, public`);
+      });
+
+      const handle = await isolated.open();
+      try {
+        await handle.db.insert(experiments).values({ domain: 'schema-check', config: {}, policyHash: sha256Hex('s') });
+        expect(await handle.db.select().from(experiments)).toHaveLength(1);
+      } finally {
+        await handle.close();
+      }
+      await withRaw(isolated.url, async (sql) => {
+        const [counts] = await sql<{ public: number; decoy: number }[]>`
+          select (select count(*)::int from public.experiments) as public,
+                 (select count(*)::int from decoy.experiments) as decoy`;
+        expect(counts).toEqual({ public: 1, decoy: 0 });
+      });
+    });
+
+    it('refuses a database in which the Genesis schema does not resolve', async () => {
+      const name = randomTestName();
+      unmanaged.push(name);
+      const url = await createEmptyDatabase(server, name);
+      await withRaw(url, (sql) => sql`drop schema public`);
+      expect(await refusalOf(openDatabase({ role: 'test', databaseUrl: url }))).toBe('SCHEMA_MISMATCH');
+      expect(await refusalOf(initializeDatabase({ role: 'test', databaseUrl: url }))).toBe('SCHEMA_MISMATCH');
+    });
+  });
+
+  describe('initialization safety (audit corrections)', () => {
+    it.each([
+      ['a table in another schema', 'create schema app; create table app.data (id int)'],
+      ['an empty schema', 'create schema reserved'],
+      ['a function in public', 'create function public.f() returns int language sql as $$ select 1 $$'],
+      ['a type in public', "create type public.mood as enum ('ok')"],
+      ['an extension', 'create extension pgcrypto'],
+      ['a view in public', 'create view public.v as select 1 as x'],
+    ])('refuses an unstamped database holding %s, and migrates nothing', async (_label, setup) => {
+      const name = randomTestName();
+      unmanaged.push(name);
+      const url = await createEmptyDatabase(server, name);
+      await withRaw(url, async (sql) => {
+        await sql.unsafe(setup).simple();
+      });
+      expect(await refusalOf(initializeDatabase({ role: 'test', databaseUrl: url }))).toBe('FOREIGN_DATABASE');
+      await withRaw(url, async (sql) => {
+        const [state] = await sql<{ drizzle: boolean; stamp: boolean }[]>`
+          select exists (select 1 from pg_catalog.pg_namespace where nspname = 'drizzle') as drizzle,
+                 to_regclass('public.genesis_instance') is not null as stamp`;
+        expect(state).toEqual({ drizzle: false, stamp: false });
+      });
+    });
+
+    it('serializes competing initializations: one stamp, one migration history, no refusals', async () => {
+      const name = randomTestName();
+      unmanaged.push(name);
+      const url = await createEmptyDatabase(server, name);
+      const results = await Promise.all(Array.from({ length: 5 }, () => initializeDatabase({ role: 'test', databaseUrl: url })));
+
+      expect(results.filter((result) => result.stamped)).toHaveLength(1);
+      expect(new Set(results.map((result) => result.stamp.instanceId)).size).toBe(1);
+      await withRaw(url, async (sql) => {
+        expect(await sql`select id from drizzle.__drizzle_migrations`).toHaveLength(journal.entries.length);
+        expect(await sql`select role from public.genesis_instance`).toEqual([{ role: 'test' }]);
+      });
+    });
+
+    it('lets exactly one role win when development and test initialize the same database at once', async () => {
+      const name = randomTestName();
+      unmanaged.push(name);
+      const url = await createEmptyDatabase(server, name);
+      const outcomes = await Promise.all(
+        (['development', 'test', 'development', 'test'] as const).map((role) =>
+          initializeDatabase({ role, databaseUrl: url }).then(
+            (result) => result.stamp.role,
+            (error: unknown) => (error instanceof DatabaseRefusedError ? error.reason : 'unexpected'),
+          ),
+        ),
+      );
+      const winner = outcomes.find((outcome) => outcome === 'development' || outcome === 'test');
+      expect(winner).toBeDefined();
+      expect(outcomes.filter((outcome) => outcome === winner)).toHaveLength(2);
+      expect(outcomes.filter((outcome) => outcome === 'ROLE_MISMATCH')).toHaveLength(2);
+    });
+  });
+
+  describe('historical record integrity (migration 0002)', () => {
+    async function seed(sql: postgres.Sql): Promise<{ experimentId: string; generationId: string }> {
+      const hash = sha256Hex(String(Math.random()));
+      const [experiment] = await sql<{ id: string }[]>`
+        insert into experiments (domain, config, policy_hash) values ('history', '{"a":1}', ${hash}) returning id`;
+      const [generation] = await sql<{ id: string }[]>`
+        insert into generations (experiment_id, index, inputs, inputs_hash, input_source_ids)
+        values (${experiment!.id}, 0, '{"brief":"x"}', ${hash}, '["0a7b3c1d-2e4f-4a6b-8c9d-0e1f2a3b4c5d"]')
+        returning id`;
+      return { experimentId: experiment!.id, generationId: generation!.id };
+    }
+
+    it('allows only experiment status and pause reason to change', async () => {
+      await withRaw(primary.url, async (sql) => {
+        const { experimentId: id } = await seed(sql);
+        await sql`update experiments set status = 'PAUSED', pause_reason = 'operator' where id = ${id}`;
+        await sql`update experiments set status = 'ACTIVE', pause_reason = null where id = ${id}`;
+
+        const rejected = { code: '23001' };
+        await expect(sql`update experiments set config = '{"a":2}' where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update experiments set domain = 'other' where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update experiments set policy_hash = ${sha256Hex('x')} where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update experiments set created_at = now() - interval '1 day' where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update experiments set id = gen_random_uuid() where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update experiments set status = 'FAILED', config = '{}' where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`delete from experiments where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`truncate experiments cascade`).rejects.toMatchObject(rejected);
+
+        const [row] = await sql`select status, config, domain from experiments where id = ${id}`;
+        expect(row).toEqual({ status: 'ACTIVE', config: { a: 1 }, domain: 'history' });
+      });
+    });
+
+    it('freezes generation inputs, hashes and source references; only the state changes', async () => {
+      await withRaw(primary.url, async (sql) => {
+        const { generationId: id } = await seed(sql);
+        await sql`update generations set state = 'PLANNING' where id = ${id}`;
+
+        const rejected = { code: '23001' };
+        await expect(sql`update generations set inputs = '{"brief":"rewritten"}' where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update generations set inputs_hash = ${sha256Hex('y')} where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update generations set input_source_ids = '[]' where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update generations set index = 7 where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update generations set experiment_id = gen_random_uuid() where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update generations set created_at = now() where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`update generations set state = 'GENERATING', inputs = '{}' where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`delete from generations where id = ${id}`).rejects.toMatchObject(rejected);
+        await expect(sql`truncate generations cascade`).rejects.toMatchObject(rejected);
+
+        const [row] = await sql`select state, inputs, input_source_ids from generations where id = ${id}`;
+        expect(row).toEqual({ state: 'PLANNING', inputs: { brief: 'x' }, input_source_ids: ['0a7b3c1d-2e4f-4a6b-8c9d-0e1f2a3b4c5d'] });
+      });
+    });
+
+    it('also guards updates made through Drizzle', async () => {
+      const handle = await primary.open();
+      try {
+        const [experiment] = await handle.db
+          .insert(experiments)
+          .values({ domain: 'orm', config: { v: 1 }, policyHash: sha256Hex('orm') })
+          .returning();
+        await expect(
+          handle.db.update(experiments).set({ config: { v: 2 } }).where(eq(experiments.id, experiment!.id)),
+        ).rejects.toThrow();
+      } finally {
+        await handle.close();
+      }
     });
   });
 });

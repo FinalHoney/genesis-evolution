@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { driverOptions } from './database.ts';
 import {
   assertDatabaseUrlAllowed,
   assertStampMatches,
   DatabaseRefusedError,
+  GENESIS_SCHEMA,
   parseStampRows,
   type DatabaseRefusal,
 } from './policy.ts';
@@ -30,8 +32,8 @@ describe('assertDatabaseUrlAllowed', () => {
     'postgresql://genesis@[::1]:55432/genesis_evolution_dev?sslmode=disable',
     'postgresql://genesis@127.0.0.2/genesis_evolution_dev',
   ])('allows loopback for development and test: %s', (url) => {
-    expect(assertDatabaseUrlAllowed('development', url)).toBe('genesis_evolution_dev');
-    expect(assertDatabaseUrlAllowed('test', url)).toBe('genesis_evolution_dev');
+    expect(assertDatabaseUrlAllowed('development', url).database).toBe('genesis_evolution_dev');
+    expect(assertDatabaseUrlAllowed('test', url).database).toBe('genesis_evolution_dev');
   });
 
   it.each([
@@ -57,7 +59,62 @@ describe('assertDatabaseUrlAllowed', () => {
   });
 
   it('lets only the authoritative role name a remote host', () => {
-    expect(assertDatabaseUrlAllowed('authoritative', 'postgresql://genesis@db.example.com/genesis')).toBe('genesis');
+    expect(assertDatabaseUrlAllowed('authoritative', 'postgresql://genesis@db.example.com/genesis').host).toBe('db.example.com');
+  });
+});
+
+describe('assertDatabaseUrlAllowed normalization (one interpretation for policy and driver)', () => {
+  it('unbrackets IPv6 loopback so the driver receives a usable host', () => {
+    const target = assertDatabaseUrlAllowed('test', 'postgresql://genesis:hunter2@[::1]:55432/genesis_dev');
+    expect(target).toEqual({ host: '::1', port: 55432, database: 'genesis_dev', username: 'genesis', password: 'hunter2', ssl: false });
+    const options = driverOptions(target, 1);
+    expect(options.host).toEqual(['::1']);
+    expect(options.port).toEqual([55432]);
+  });
+
+  it('percent-decodes the database name, user and password once, and the driver gets the decoded values', () => {
+    const target = assertDatabaseUrlAllowed('test', 'postgresql://gen%65sis:p%40ss%2Fword@LOCALHOST/genesis%5Fdev%20one');
+    expect(target).toMatchObject({ host: 'localhost', port: 5432, database: 'genesis_dev one', username: 'genesis', password: 'p@ss/word' });
+    expect(driverOptions(target, 1)).toMatchObject({ database: 'genesis_dev one', username: 'genesis', password: 'p@ss/word' });
+  });
+
+  it.each([
+    ['malformed encoding in the database name', 'postgresql://genesis:hunter2@localhost/genesis%E0%A4%A'],
+    ['malformed encoding in the user name', 'postgresql://gen%ZZ:hunter2@localhost/genesis'],
+    ['malformed encoding in the password', 'postgresql://genesis:hunter2%E0%A4%A@localhost/genesis'],
+    ['an encoded NUL in the database name', 'postgresql://genesis:hunter2@localhost/genesis%00evil'],
+    ['an encoded slash in the database name', 'postgresql://genesis:hunter2@localhost/a%2Fb'],
+    ['no user name', 'postgresql://localhost/genesis'],
+    ['port zero', 'postgresql://genesis:hunter2@localhost:0/genesis'],
+    ['a fragment', 'postgresql://genesis:hunter2@localhost/genesis#x'],
+  ])('refuses %s with a controlled, sanitized error', (_label, url) => {
+    expect(refusal(() => assertDatabaseUrlAllowed('test', url))).toBe('INVALID_DATABASE_URL');
+  });
+
+  it.each([
+    ['multiple hosts', 'postgresql://genesis:hunter2@localhost,db.example.com/genesis', 'HOST_NOT_ALLOWED'],
+    ['a percent-encoded host', 'postgresql://genesis:hunter2@127.0.0%2e1/genesis', 'HOST_NOT_ALLOWED'],
+    ['a short IPv4 form', 'postgresql://genesis:hunter2@127.1/genesis', 'HOST_NOT_ALLOWED'],
+    ['an out-of-range octet', 'postgresql://genesis:hunter2@127.0.0.256/genesis', 'HOST_NOT_ALLOWED'],
+    ['target_session_attrs', 'postgresql://genesis:hunter2@localhost/genesis?target_session_attrs=read-write', 'HOST_NOT_ALLOWED'],
+    ['search_path', 'postgresql://genesis:hunter2@localhost/genesis?search_path=decoy', 'UNSUPPORTED_CONNECTION_OPTION'],
+    ['options', 'postgresql://genesis:hunter2@localhost/genesis?options=-c%20search_path%3Ddecoy', 'UNSUPPORTED_CONNECTION_OPTION'],
+    ['application_name', 'postgresql://genesis:hunter2@localhost/genesis?application_name=x', 'UNSUPPORTED_CONNECTION_OPTION'],
+    ['an unknown sslmode', 'postgresql://genesis:hunter2@localhost/genesis?sslmode=allow', 'UNSUPPORTED_CONNECTION_OPTION'],
+    ['a repeated sslmode', 'postgresql://genesis:hunter2@localhost/genesis?sslmode=disable&sslmode=require', 'UNSUPPORTED_CONNECTION_OPTION'],
+  ] as const)('refuses %s', (_label, url, reason) => {
+    expect(refusal(() => assertDatabaseUrlAllowed('test', url))).toBe(reason);
+  });
+
+  it('accepts sslmode and passes it to the driver explicitly', () => {
+    expect(assertDatabaseUrlAllowed('test', 'postgresql://g@localhost/d?sslmode=disable').ssl).toBe(false);
+    expect(assertDatabaseUrlAllowed('test', 'postgresql://g@localhost/d?sslmode=require').ssl).toBe('require');
+  });
+
+  it('pins the driver to the Genesis schema and ignores PG* environment defaults', () => {
+    const options = driverOptions(assertDatabaseUrlAllowed('test', 'postgresql://g@localhost/d'), 2);
+    expect(options.connection).toEqual({ application_name: 'genesis-evolution', search_path: GENESIS_SCHEMA });
+    expect(options).toMatchObject({ ssl: false, debug: false, prepare: true, max: 2 });
   });
 });
 

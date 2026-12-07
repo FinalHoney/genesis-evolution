@@ -6,12 +6,14 @@ export type DatabaseRefusal =
   | 'NO_DATABASE_URL'
   | 'INVALID_DATABASE_URL'
   | 'HOST_NOT_ALLOWED'
+  | 'UNSUPPORTED_CONNECTION_OPTION'
   | 'AUTHORITATIVE_NOT_DESIGNATED'
   | 'INSTANCE_ID_REQUIRED'
   | 'UNSTAMPED'
   | 'INVALID_STAMP'
   | 'ROLE_MISMATCH'
   | 'INSTANCE_MISMATCH'
+  | 'SCHEMA_MISMATCH'
   | 'FOREIGN_DATABASE'
   | 'NOT_A_TEST_DATABASE';
 
@@ -37,21 +39,70 @@ export interface DatabaseTarget {
   readonly expectedInstanceId?: string | null;
 }
 
-const LOOPBACK_HOSTS = new Set(['localhost', '[::1]']);
-// libpq-style parameters that can redirect a connection away from the URL's host.
-const REDIRECTING_PARAMS = ['host', 'hostaddr', 'service', 'servicefile', 'target_session_attrs'];
+export type SslMode = false | 'prefer' | 'require' | 'verify-full';
 
-function isLoopback(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return LOOPBACK_HOSTS.has(host) || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+/**
+ * The single interpretation of a connection string. The driver receives these fields and never
+ * the URL itself, so the policy and the driver cannot disagree about host or database.
+ */
+export interface ConnectionTarget {
+  /** Unbracketed: `::1`, not `[::1]`. */
+  readonly host: string;
+  readonly port: number;
+  /** Percent-decoded. */
+  readonly database: string;
+  readonly username: string;
+  readonly password: string;
+  readonly ssl: SslMode;
+}
+
+/** Every Genesis Evolution table lives here; connections pin `search_path` to it. */
+export const GENESIS_SCHEMA = 'public';
+
+const SSL_MODES: Readonly<Record<string, SslMode>> = {
+  disable: false,
+  prefer: 'prefer',
+  require: 'require',
+  'verify-full': 'verify-full',
+};
+// libpq-style parameters that can redirect a connection away from the URL's host.
+const REDIRECTING_PARAMS = new Set(['host', 'hostaddr', 'service', 'servicefile', 'target_session_attrs']);
+const IPV4_LOOPBACK = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+// Control characters: NUL in particular would be truncated by the server.
+const CONTROL = /[\u0000-\u001f\u007f]/;
+
+function invalid(message: string): DatabaseRefusedError {
+  return new DatabaseRefusedError('INVALID_DATABASE_URL', message);
+}
+
+function decode(component: string, what: string): string {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(component);
+  } catch {
+    throw invalid(`the ${what} in the database connection string has malformed percent-encoding`);
+  }
+  if (CONTROL.test(decoded)) {
+    throw invalid(`the ${what} in the database connection string contains control characters`);
+  }
+  return decoded;
+}
+
+function isLoopback(host: string): boolean {
+  if (host === 'localhost' || host === '::1') {
+    return true;
+  }
+  const octets = IPV4_LOOPBACK.exec(host);
+  return octets !== null && octets.slice(1).every((octet) => Number(octet) <= 255);
 }
 
 /**
- * Checks a connection string before anything connects. `development` and `test` may only reach
- * a database on this machine's loopback interface, so they can never touch an authoritative
- * database on another host. Returns the database name.
+ * Parses and checks a connection string before anything connects. `development` and `test` may
+ * only reach a database on this machine's loopback interface, so they can never touch an
+ * authoritative database on another host. Only `sslmode` is accepted as a query parameter;
+ * anything else, including `search_path` and `options`, is refused.
  */
-export function assertDatabaseUrlAllowed(role: EnvironmentRole, databaseUrl: string | null): string {
+export function assertDatabaseUrlAllowed(role: EnvironmentRole, databaseUrl: string | null): ConnectionTarget {
   if (databaseUrl === null || databaseUrl === '') {
     throw new DatabaseRefusedError('NO_DATABASE_URL', 'no database connection string is configured; there is no default');
   }
@@ -59,23 +110,58 @@ export function assertDatabaseUrlAllowed(role: EnvironmentRole, databaseUrl: str
   try {
     url = new URL(databaseUrl);
   } catch {
-    throw new DatabaseRefusedError('INVALID_DATABASE_URL', 'the database connection string is not a valid URL');
+    throw invalid('the database connection string is not a valid URL');
   }
   if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
-    throw new DatabaseRefusedError('INVALID_DATABASE_URL', 'the database connection string must use postgres:// or postgresql://');
+    throw invalid('the database connection string must use postgres:// or postgresql://');
   }
-  const database = decodeURIComponent(url.pathname.replace(/^\//, ''));
-  if (url.hostname === '' || database === '' || database.includes('/')) {
-    throw new DatabaseRefusedError('INVALID_DATABASE_URL', 'the database connection string must name a host and a database explicitly');
+  if (url.hash !== '') {
+    throw invalid('the database connection string must not contain a fragment');
   }
-  const redirecting = REDIRECTING_PARAMS.filter((param) => url.searchParams.has(param));
-  if (redirecting.length > 0) {
-    throw new DatabaseRefusedError('HOST_NOT_ALLOWED', `connection parameters ${redirecting.join(', ')} are not accepted`);
+
+  const rawHost = url.hostname.toLowerCase();
+  if (rawHost === '') {
+    throw invalid('the database connection string must name a host');
   }
-  if (role !== 'authoritative' && !isLoopback(url.hostname)) {
+  if (rawHost.includes(',') || rawHost.includes('%') || rawHost.includes('/')) {
+    throw new DatabaseRefusedError('HOST_NOT_ALLOWED', 'multiple hosts, encoded hosts and socket paths are not accepted');
+  }
+  const host = rawHost.startsWith('[') && rawHost.endsWith(']') ? rawHost.slice(1, -1) : rawHost;
+  const port = url.port === '' ? 5432 : Number(url.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw invalid('the database connection string has an invalid port');
+  }
+
+  const database = decode(url.pathname.replace(/^\//, ''), 'database name');
+  if (database === '' || database.includes('/')) {
+    throw invalid('the database connection string must name exactly one database');
+  }
+  const username = decode(url.username, 'user name');
+  if (username === '') {
+    throw invalid('the database connection string must name a user');
+  }
+  const password = decode(url.password, 'password');
+
+  let ssl: SslMode = false;
+  for (const key of new Set(url.searchParams.keys())) {
+    const values = url.searchParams.getAll(key);
+    if (REDIRECTING_PARAMS.has(key)) {
+      throw new DatabaseRefusedError('HOST_NOT_ALLOWED', `connection parameter ${key} is not accepted`);
+    }
+    const mode = key === 'sslmode' && values.length === 1 ? SSL_MODES[values[0] as string] : undefined;
+    if (mode === undefined) {
+      throw new DatabaseRefusedError(
+        'UNSUPPORTED_CONNECTION_OPTION',
+        `connection parameter ${key} is not supported; only one sslmode of ${Object.keys(SSL_MODES).join(', ')} is`,
+      );
+    }
+    ssl = mode;
+  }
+
+  if (role !== 'authoritative' && !isLoopback(host)) {
     throw new DatabaseRefusedError('HOST_NOT_ALLOWED', `the ${role} role may only connect to a loopback address`);
   }
-  return database;
+  return { host, port, database, username, password, ssl };
 }
 
 const StampRowSchema = z.object({

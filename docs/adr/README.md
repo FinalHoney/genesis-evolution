@@ -35,4 +35,4 @@ been reviewed by the founder one by one (open question OQ-004).
 | [0009](0009-authoritative-host-and-environment-isolation.md) | One authoritative host, environment isolation, remote clients | Accepted | M2, M3, later |
 | [0010](0010-knowledge-authority-and-continuity.md) | Knowledge authority and development continuity | Accepted | M0 |
 | [0011](0011-future-context-management-layer.md) | Future Context Management Layer: seams only | Accepted | M2, M6, later |
-| [0012](0012-database-access-and-environment-stamp.md) | Database access, environment stamp and test databases | Proposed (AI-written, awaiting founder review) | M2 |
+| [0012](0012-database-access-and-environment-stamp.md) | Database access, environment stamp and test databases | Proposed; accepted in principle ([Requirement 0011](../requirements/0011-m2-audit-corrections.md)), corrections awaiting review | M2 |

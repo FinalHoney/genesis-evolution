@@ -1,9 +1,9 @@
 # ADR 0012 — Database access, environment stamp and test databases
 
-- Authority class: 2 (Architectural decision; Proposed, awaiting founder review)
+- Authority class: 2 (Architectural decision; Proposed. Accepted in principle by the founder in Requirement 0011, subject to the corrections recorded here; awaiting review of those corrections)
 - Status: Proposed
 - Date: 2026-12-06
-- Basis: Requirement 0009 (M2 authorization); ADR 0002; ADR 0009; plan sections "One authoritative host, many clients" and "Implementation sequence", M2
+- Basis: Requirement 0009 (M2 authorization); Requirement 0011 (M2 audit corrections); ADR 0002; ADR 0009; plan sections "One authoritative host, many clients" and "Implementation sequence", M2
 
 ## Context
 
@@ -20,6 +20,17 @@ connection string. The plan does not say how. These are the choices made in M2.
 - **Stamp.** A single-row `genesis_instance` table (instance id, role), written once when a
   database is initialized. A trigger rejects UPDATE, DELETE and TRUNCATE on it.
   `state_transitions` gets the same append-only trigger.
+- **Historical rows** (migration 0002). `experiments` and `generations` reject DELETE and
+  TRUNCATE, and an UPDATE may change only the named status columns (`status`,
+  `pause_reason`; `state`). Every other column, including any added later, is immutable
+  until a migration names it.
+- **One interpretation of the URL.** The policy parses the connection string once into an
+  explicit target (unbracketed host, port, percent-decoded database, user and password,
+  `sslmode`). The driver receives those fields, never the URL, and every option it would
+  otherwise read from `PG*` variables is set. Malformed encoding, control characters,
+  multiple hosts, encoded hosts and every query parameter except one `sslmode` are refused.
+- **Schema.** Connections send `search_path=public` as a startup parameter, which overrides
+  database and role defaults, and refuse to proceed unless `current_schema()` is `public`.
 - **Opening a database** (`openDatabase`) never migrates or stamps. It refuses with a named
   reason, before handing back a connection, when the URL is missing or invalid, when the
   stamp is absent, malformed, for another role, or for another instance id.
@@ -28,12 +39,17 @@ connection string. The plan does not say how. These are the choices made in M2.
   another machine is therefore unreachable from those roles even if its URL is pasted in.
 - **Authoritative.** Requires an explicit instance id to open. `initializeDatabase` refuses
   to create one until a host is designated (OQ-001).
-- **Initialization** (`npm run db:init`, development only) migrates and stamps an empty
-  database, re-runs safely on its own database, and refuses an unstamped database that
-  already has tables.
+- **Initialization** (`npm run db:init`, development only) holds a session advisory lock for
+  the whole run, so competing initializations of one database are serialized: one stamps,
+  the others find the stamp and either match it or are refused. It refuses an unstamped
+  database containing any user-created object in any schema (schemas other than `public`,
+  relations, routines, types, extensions other than plpgsql, event triggers). An unstamped
+  database whose `genesis_instance` table already exists is treated as an interrupted
+  earlier initialization and completed.
 - **Test databases.** The harness takes a loopback *server* URL
   (`GENESIS_EVOLUTION_TEST_DATABASE_URL`), creates `genesis_evolution_test_<random>`,
-  migrates and stamps it `test`, and drops only harness-named databases stamped `test`.
+  migrates and stamps it `test`. It drops only a harness-named database, never the server's
+  own maintenance database, stamped `test`, and with the instance id it recorded at creation.
   `npm test` skips database tests when no server is configured; `npm run test:db` fails
   instead of skipping.
 - **Compose.** `postgres:18`, no platform pin, published on `127.0.0.1` only, password
@@ -43,6 +59,10 @@ connection string. The plan does not say how. These are the choices made in M2.
 
 - The stamp and role checks are accident guards, not a security boundary: a database
   superuser can remove triggers or rewrite the stamp.
+- Connection strings are stricter than libpq's: no multi-host, socket path, `options` or
+  other parameters. Supporting one later means adding it to the explicit target first.
+- The drop check and the drop are separate statements; a database renamed in between is not
+  detected. Only harness-named databases are ever candidates.
 - Remote review clients (ADR 0009) will need a different transport, not a relaxed loopback
   rule, for `development` and `test`.
 - The M3 job tables add their foreign key from `state_transitions.job_id`.
